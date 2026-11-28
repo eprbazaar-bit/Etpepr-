@@ -2,7 +2,11 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';
 import http from 'node:http';
-import { createEmailSender } from '../server/emailService.ts';
+import {
+  createEmailSender,
+  resolveFromAddress,
+  resolveSmtpSecure,
+} from '../server/emailService.ts';
 import {
   dispatchCategoryListingNotifications,
   makeSafeNotificationId,
@@ -1008,6 +1012,100 @@ describe('Two-Way Category-Based Buyer & Seller Email Notification System', () =
       assert.ok(robotsTxt.includes('/sitemap.xml'));
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
+  it('Test K: SMTP port 465 auto-enables TLS, trims config, defaults From to SMTP_USER, and /api/notifications/test enforces Admin auth', async () => {
+    assert.equal(resolveSmtpSecure(465, undefined), true);
+    assert.equal(resolveSmtpSecure(587, undefined), false);
+    assert.equal(resolveSmtpSecure(465, 'false'), false);
+    assert.equal(resolveSmtpSecure(587, 'true'), true);
+
+    assert.equal(
+      resolveFromAddress('smtp', undefined, ' no_reply@eprbazaar.com '),
+      'EPR Bazaar Alerts <no_reply@eprbazaar.com>'
+    );
+    assert.equal(
+      resolveFromAddress('smtp', 'Custom Sender <custom@eprbazaar.com>', 'no_reply@eprbazaar.com'),
+      'Custom Sender <custom@eprbazaar.com>'
+    );
+
+    const smtp = await startLocalSmtpServer();
+    const { store } = createMemoryNotificationStore({ staffUids: ['admin-1'] });
+    const sender = createEmailSender({
+      provider: ' smtp ',
+      smtpHost: ' 127.0.0.1 ',
+      smtpPort: smtp.port,
+      smtpSecure: false,
+      smtpUser: ' no_reply@eprbazaar.com ',
+    });
+    assert.equal(sender.getProviderName(), 'smtp');
+    assert.equal(sender.getFromAddress(), 'EPR Bazaar Alerts <no_reply@eprbazaar.com>');
+
+    const app = createApiApp({
+      verifyToken: async (authHeader) => {
+        if (authHeader === 'Bearer token-admin') return { uid: 'admin-1', email: 'ajaykumartiwari609@gmail.com' };
+        if (authHeader === 'Bearer token-buyer') return { uid: 'buyer-1', email: 'buyer@example.com' };
+        const err = new Error('Unauthorized');
+        (err as Error & { statusCode?: number }).statusCode = 401;
+        throw err;
+      },
+      getStore: () => store,
+      getEmailSender: () => sender,
+      getHealthState: () => ({
+        initialized: true,
+        error: null,
+        projectId: 'test-proj',
+        databaseId: 'test-db',
+      }),
+    });
+
+    const server = http.createServer(app);
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+    const { port } = server.address() as net.AddressInfo;
+    const baseUrl = `http://127.0.0.1:${port}`;
+
+    try {
+      // Unauthenticated -> 401
+      const unauthRes = await fetch(`${baseUrl}/api/notifications/test`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: 'dest@example.com' }),
+      });
+      assert.equal(unauthRes.status, 401);
+
+      // Non-admin -> 403
+      const forbiddenRes = await fetch(`${baseUrl}/api/notifications/test`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer token-buyer',
+        },
+        body: JSON.stringify({ to: 'dest@example.com' }),
+      });
+      assert.equal(forbiddenRes.status, 403);
+
+      // Admin -> 200 and sends real SMTP email from no_reply@eprbazaar.com
+      const okRes = await fetch(`${baseUrl}/api/notifications/test`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer token-admin',
+        },
+        body: JSON.stringify({ to: 'verify.inbox@example.com' }),
+      });
+      assert.equal(okRes.status, 200);
+      const okJson = (await okRes.json()) as { ok: boolean; from: string; to: string; provider: string };
+      assert.equal(okJson.ok, true);
+      assert.equal(okJson.provider, 'smtp');
+      assert.equal(okJson.from, 'EPR Bazaar Alerts <no_reply@eprbazaar.com>');
+      assert.equal(okJson.to, 'verify.inbox@example.com');
+      assert.equal(smtp.messages.length, 1);
+      assert.equal(smtp.messages[0].mailFrom, '<no_reply@eprbazaar.com>');
+      assert.equal(smtp.messages[0].rcptTo[0], '<verify.inbox@example.com>');
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      await smtp.close();
     }
   });
 });

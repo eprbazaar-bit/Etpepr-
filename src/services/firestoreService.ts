@@ -970,6 +970,46 @@ export async function retryFailedEmailsApi(
   return res.data;
 }
 
+export interface TestEmailResult {
+  ok: boolean;
+  provider?: string;
+  providerConfigured?: boolean;
+  from?: string;
+  to?: string;
+  providerMessageId?: string;
+  serviceUnavailable?: boolean;
+  error?: string;
+}
+
+export async function sendTestEmailApi(idToken: string, to?: string): Promise<TestEmailResult> {
+  const res = await apiFetchJson<TestEmailResult>(
+    '/api/notifications/test',
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify(to?.trim() ? { to: to.trim() } : {}),
+    },
+    'Email delivery API is not connected on this host.'
+  );
+  if (res.isHtmlFallback || res.status === 0) {
+    return {
+      ok: false,
+      serviceUnavailable: true,
+      error: res.error,
+    };
+  }
+  if (!res.ok || !res.data) {
+    return {
+      ok: false,
+      error: res.data?.error || res.error || `Request error (${res.status})`,
+    };
+  }
+  return res.data;
+}
+
 export async function savePublishedRateDoc(params: {
   id?: string;
   categoryId: string;

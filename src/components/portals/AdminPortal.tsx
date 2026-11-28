@@ -120,8 +120,10 @@ export const AdminPortal: React.FC = () => {
     adminToggleFacilitatorStatus,
     adminDeleteAuthorizedFacilitator,
     adminSavePlatformSettings,
+    authUser,
     recordPayment,
     retryFailedEmails,
+    sendTestEmail,
     adminSeedSeoPages,
     adminSaveSeoPage,
     adminToggleSeoPagePublish,
@@ -173,6 +175,8 @@ export const AdminPortal: React.FC = () => {
   const [savingSettings, setSavingSettings] = useState(false);
   const [emailLogFilter, setEmailLogFilter] = useState<'ALL' | 'sent' | 'failed' | 'pending'>('ALL');
   const [retryingEmails, setRetryingEmails] = useState(false);
+  const [testEmailTo, setTestEmailTo] = useState(authUser?.email || '');
+  const [sendingTestEmail, setSendingTestEmail] = useState(false);
 
   const [rateModalOpen, setRateModalOpen] = useState(false);
   const [editRateItem, setEditRateItem] = useState<PublishedEprRate | null>(null);
@@ -2121,6 +2125,38 @@ export const AdminPortal: React.FC = () => {
                   <RefreshCw className="w-3.5 h-3.5" /> {retryingEmails ? 'Retrying...' : 'Retry All Failed'}
                 </Button>
               </div>
+            </div>
+
+            <div className="bg-white border border-[#E2E8F0] rounded-lg p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+              <div>
+                <div className="text-sm font-semibold text-[#0A172A]">Verify Email Delivery</div>
+                <div className="text-xs text-[#64748B]">
+                  Send a test email to confirm your configured SMTP or email provider credentials.
+                </div>
+              </div>
+              <form
+                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setSendingTestEmail(true);
+                  try {
+                    await sendTestEmail(testEmailTo.trim() || authUser?.email || undefined);
+                  } finally {
+                    setSendingTestEmail(false);
+                  }
+                }}
+              >
+                <input
+                  type="email"
+                  value={testEmailTo}
+                  onChange={(e) => setTestEmailTo(e.target.value)}
+                  placeholder={authUser?.email || 'recipient@example.com'}
+                  className="h-10 sm:h-9 px-3 text-xs border border-[#CBD5E1] rounded-lg bg-white sm:w-60"
+                />
+                <Button type="submit" variant="secondary" size="sm" disabled={sendingTestEmail}>
+                  <Mail className="w-3.5 h-3.5" /> {sendingTestEmail ? 'Sending...' : 'Send Test Email'}
+                </Button>
+              </form>
             </div>
 
             {emailDeliveryLogs.length === 0 ? (

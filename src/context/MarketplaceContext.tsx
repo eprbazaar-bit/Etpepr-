@@ -86,6 +86,7 @@ import {
   runMatchingForRequirement,
   saveCategoryWithSubcategories,
   savePublishedRateDoc,
+  sendTestEmailApi,
   togglePublishedRateStatusDoc,
   updateOrderStatusDoc,
   uploadProtectedDocument,
@@ -351,6 +352,7 @@ interface MarketplaceContextValue {
   markNotificationRead: (id: string) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
   retryFailedEmails: (notificationId?: string) => Promise<void>;
+  sendTestEmail: (to?: string) => Promise<boolean>;
   adminSeedSeoPages: (forceSyncMissing?: boolean) => Promise<void>;
   adminSaveSeoPage: (params: {
     id?: string;
@@ -2308,6 +2310,26 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     });
   };
 
+  const sendTestEmail = async (to?: string): Promise<boolean> => {
+    if (!authUser) return false;
+    const idToken = await authUser.getIdToken();
+    const res = await sendTestEmailApi(idToken, to);
+    if (!res.ok) {
+      addToast({
+        type: 'error',
+        title: 'Test email failed',
+        description: res.error || 'Unable to send test email.',
+      });
+      return false;
+    }
+    addToast({
+      type: 'success',
+      title: `Test email sent to ${res.to || to || authUser.email}`,
+      description: res.provider ? `Delivered via ${res.provider.toUpperCase()} (${res.from || ''})` : undefined,
+    });
+    return true;
+  };
+
   const refreshSitemapIndex = async (
     nextPages: SeoPageRecord[],
     nextCats: EPRCategory[] = categories
@@ -2778,6 +2800,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
         markNotificationRead,
         markAllNotificationsRead,
         retryFailedEmails,
+        sendTestEmail,
         adminSeedSeoPages,
         adminSaveSeoPage,
         adminToggleSeoPagePublish,

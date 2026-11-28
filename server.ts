@@ -11,7 +11,7 @@ import {
   getFirebaseAdminState,
   verifyBearerIdToken,
 } from './server/firebaseAdmin.ts';
-import { createEmailSender } from './server/emailService.ts';
+import { createEmailSender, isValidEmailAddress } from './server/emailService.ts';
 import type { EmailSender } from './server/emailService.ts';
 import type { NotificationDirection } from './server/emailTemplates.ts';
 import {
@@ -611,6 +611,93 @@ export function createApiApp(deps?: ServerDeps): Express {
           ? 'Firebase Admin SDK lacks Firestore IAM permission on intense-brook-3fs6l. Configure FIREBASE_SERVICE_ACCOUNT_JSON in backend secrets.'
           : msg,
       });
+    }
+  });
+
+  app.post('/api/notifications/test', async (req: Request, res: Response) => {
+    try {
+      const caller = await verifyAdminCaller(req.headers.authorization);
+      const body = (req.body || {}) as { to?: unknown };
+      const requestedTo = typeof body.to === 'string' ? body.to.trim() : '';
+      const recipient = requestedTo || (caller.email || '').trim();
+
+      if (!isValidEmailAddress(recipient)) {
+        res.status(400).json({
+          ok: false,
+          error: 'Please provide a valid recipient email address.',
+        });
+        return;
+      }
+
+      const sender = getSender();
+      if (!sender.isConfigured()) {
+        res.status(503).json({
+          ok: false,
+          provider: sender.getProviderName(),
+          providerConfigured: false,
+          error:
+            'No email provider is configured yet. Add SMTP_HOST, SMTP_PORT, SMTP_USER, and SMTP_PASS (or RESEND_API_KEY / SENDGRID_API_KEY) in Settings → Secrets.',
+        });
+        return;
+      }
+
+      const rawBaseUrl = resolveAppBaseUrl(req);
+      const safeBaseUrl = /^https?:\/\//i.test(rawBaseUrl) ? rawBaseUrl : CANONICAL_ORIGIN;
+      const escapedBaseUrl = safeBaseUrl
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+      const nowIst = new Date().toLocaleString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      });
+
+      const sendResult = await sender.sendEmail({
+        to: recipient,
+        subject: 'ETP – EPR Bazaar Email Delivery Verification',
+        html: `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #E2E8F0;border-radius:10px;background:#FFFFFF;color:#0A172A;">
+          <h2 style="margin:0 0 12px 0;font-size:18px;color:#0A172A;">EPR Bazaar Email Delivery Verified</h2>
+          <p style="margin:0 0 12px 0;font-size:14px;line-height:1.6;color:#475569;">
+            This test message confirms that transactional email notifications are properly connected on <strong>ETP – EPR Bazaar</strong>.
+          </p>
+          <p style="margin:0 0 16px 0;font-size:12px;color:#64748B;">
+            Provider: <strong>${sender.getProviderName().toUpperCase()}</strong> &nbsp;|&nbsp; Sent: ${nowIst} IST
+          </p>
+          <a href="${escapedBaseUrl}" style="display:inline-block;padding:10px 18px;background:#10233F;color:#FFFFFF;text-decoration:none;border-radius:6px;font-size:13px;font-weight:600;">Open EPR Bazaar</a>
+        </div>`,
+        text: `ETP – EPR Bazaar Email Delivery Verified\n\nThis test message confirms that transactional email notifications are properly connected.\nProvider: ${sender.getProviderName().toUpperCase()}\nSent: ${nowIst} IST\nPortal: ${safeBaseUrl}`,
+      });
+
+      if (!sendResult.ok) {
+        res.status(502).json({
+          ok: false,
+          provider: sendResult.provider,
+          providerConfigured: true,
+          from: sender.getFromAddress(),
+          to: recipient,
+          error: sendResult.errorMessage || 'Failed to send test email.',
+        });
+        return;
+      }
+
+      res.status(200).json({
+        ok: true,
+        provider: sendResult.provider,
+        providerConfigured: true,
+        from: sender.getFromAddress(),
+        to: recipient,
+        providerMessageId: sendResult.providerMessageId,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to send test email.';
+      const statusCode = (err as Error & { statusCode?: number }).statusCode || 500;
+      res.status(statusCode).json({ ok: false, error: msg });
     }
   });
 

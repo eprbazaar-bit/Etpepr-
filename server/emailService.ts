@@ -19,6 +19,7 @@ export interface SendEmailResult {
 
 export interface EmailSender {
   getProviderName: () => EmailProviderName;
+  getFromAddress: () => string;
   isConfigured: () => boolean;
   sendEmail: (input: SendEmailInput) => Promise<SendEmailResult>;
 }
@@ -42,40 +43,112 @@ export interface EmailProviderConfig {
   smtpPass?: string;
 }
 
+function cleanEnvValue(value: string | undefined): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function parseSmtpPort(raw: string | number | undefined): number {
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) {
+    return Math.trunc(raw);
+  }
+  if (typeof raw === 'string') {
+    const parsed = Number(raw.trim());
+    if (Number.isFinite(parsed) && parsed > 0) {
+      return Math.trunc(parsed);
+    }
+  }
+  return 587;
+}
+
+export function resolveSmtpSecure(smtpPort: number, explicitSecure?: boolean | string): boolean {
+  if (typeof explicitSecure === 'boolean') return explicitSecure;
+  if (typeof explicitSecure === 'string') {
+    const normalized = explicitSecure.trim().toLowerCase();
+    if (normalized === 'true' || normalized === '1' || normalized === 'yes') return true;
+    if (normalized === 'false' || normalized === '0' || normalized === 'no') return false;
+  }
+  return smtpPort === 465;
+}
+
 export function resolveEmailProvider(cfg: EmailProviderConfig): EmailProviderName {
   const explicit = (cfg.provider || '').trim().toLowerCase();
-  if (explicit === 'resend' && cfg.resendApiKey) return 'resend';
-  if (explicit === 'sendgrid' && cfg.sendgridApiKey) return 'sendgrid';
-  if (explicit === 'smtp' && cfg.smtpHost && cfg.smtpUser && cfg.smtpPass) return 'smtp';
+  const resendKey = cleanEnvValue(cfg.resendApiKey);
+  const sendgridKey = cleanEnvValue(cfg.sendgridApiKey);
+  const smtpHost = cleanEnvValue(cfg.smtpHost);
+  const smtpUser = cleanEnvValue(cfg.smtpUser);
+  const smtpPass = typeof cfg.smtpPass === 'string' && cfg.smtpPass.length > 0 ? cfg.smtpPass : undefined;
 
-  if (cfg.resendApiKey) return 'resend';
-  if (cfg.sendgridApiKey) return 'sendgrid';
-  if (cfg.smtpHost && (cfg.smtpUser || cfg.smtpPass || cfg.smtpPort)) return 'smtp';
+  if (explicit === 'resend' && resendKey) return 'resend';
+  if (explicit === 'sendgrid' && sendgridKey) return 'sendgrid';
+  if (explicit === 'smtp' && smtpHost && (smtpUser || smtpPass || cfg.smtpPort)) return 'smtp';
+
+  if (resendKey) return 'resend';
+  if (sendgridKey) return 'sendgrid';
+  if (smtpHost && (smtpUser || smtpPass || cfg.smtpPort)) return 'smtp';
   return 'none';
 }
 
-export function createEmailSender(customConfig?: EmailProviderConfig): EmailSender {
-  const cfg: EmailProviderConfig = customConfig || {
-    provider: process.env.EMAIL_PROVIDER,
-    from: process.env.EMAIL_FROM || 'EPR Bazaar Alerts <alerts@eprbazaar.com>',
-    resendApiKey: process.env.RESEND_API_KEY,
-    sendgridApiKey: process.env.SENDGRID_API_KEY,
-    smtpHost: process.env.SMTP_HOST,
-    smtpPort: process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : 587,
-    smtpSecure: process.env.SMTP_SECURE === 'true',
-    smtpUser: process.env.SMTP_USER,
-    smtpPass: process.env.SMTP_PASS,
-  };
+export function resolveFromAddress(
+  activeProvider: EmailProviderName,
+  explicitFrom?: string,
+  smtpUser?: string
+): string {
+  const cleanedFrom = cleanEnvValue(explicitFrom);
+  if (cleanedFrom) return cleanedFrom;
+  const cleanedSmtpUser = cleanEnvValue(smtpUser);
+  if (activeProvider === 'smtp' && cleanedSmtpUser && isValidEmailAddress(cleanedSmtpUser)) {
+    return `EPR Bazaar Alerts <${cleanedSmtpUser}>`;
+  }
+  return 'EPR Bazaar Alerts <alerts@eprbazaar.com>';
+}
 
-  const fromAddress = cfg.from || 'EPR Bazaar Alerts <alerts@eprbazaar.com>';
+export function createEmailSender(customConfig?: EmailProviderConfig): EmailSender {
+  const smtpPort = customConfig
+    ? parseSmtpPort(customConfig.smtpPort)
+    : parseSmtpPort(process.env.SMTP_PORT);
+  const smtpSecure = customConfig
+    ? resolveSmtpSecure(smtpPort, customConfig.smtpSecure)
+    : resolveSmtpSecure(smtpPort, process.env.SMTP_SECURE);
+
+  const cfg: EmailProviderConfig = customConfig
+    ? {
+        ...customConfig,
+        provider: cleanEnvValue(customConfig.provider),
+        from: cleanEnvValue(customConfig.from),
+        resendApiKey: cleanEnvValue(customConfig.resendApiKey),
+        sendgridApiKey: cleanEnvValue(customConfig.sendgridApiKey),
+        smtpHost: cleanEnvValue(customConfig.smtpHost),
+        smtpPort,
+        smtpSecure,
+        smtpUser: cleanEnvValue(customConfig.smtpUser),
+        smtpPass: customConfig.smtpPass,
+      }
+    : {
+        provider: cleanEnvValue(process.env.EMAIL_PROVIDER),
+        from: cleanEnvValue(process.env.EMAIL_FROM),
+        resendApiKey: cleanEnvValue(process.env.RESEND_API_KEY),
+        sendgridApiKey: cleanEnvValue(process.env.SENDGRID_API_KEY),
+        smtpHost: cleanEnvValue(process.env.SMTP_HOST),
+        smtpPort,
+        smtpSecure,
+        smtpUser: cleanEnvValue(process.env.SMTP_USER),
+        smtpPass: process.env.SMTP_PASS,
+      };
+
   const activeProvider = resolveEmailProvider(cfg);
+  const fromAddress = resolveFromAddress(activeProvider, cfg.from, cfg.smtpUser);
 
   const smtpTransport =
     activeProvider === 'smtp' && cfg.smtpHost
       ? nodemailer.createTransport({
           host: cfg.smtpHost,
-          port: cfg.smtpPort || 587,
-          secure: Boolean(cfg.smtpSecure),
+          port: smtpPort,
+          secure: smtpSecure,
+          connectionTimeout: 10_000,
+          greetingTimeout: 10_000,
+          socketTimeout: 15_000,
           ...(cfg.smtpUser && cfg.smtpPass
             ? {
                 auth: {
@@ -89,6 +162,7 @@ export function createEmailSender(customConfig?: EmailProviderConfig): EmailSend
 
   return {
     getProviderName: () => activeProvider,
+    getFromAddress: () => fromAddress,
     isConfigured: () => activeProvider !== 'none',
     async sendEmail(input: SendEmailInput): Promise<SendEmailResult> {
       if (!isValidEmailAddress(input.to)) {
