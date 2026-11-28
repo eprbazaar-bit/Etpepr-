@@ -1,3 +1,5 @@
+import { formatPortalRate } from '../shared/platformMargin.ts';
+
 export type NotificationDirection = 'buyer_requirement' | 'seller_listing';
 
 export interface EmailTemplatePayload {
@@ -62,7 +64,7 @@ export function buildListingEmailContent(payload: EmailTemplatePayload): {
   const viewListingUrl = `${baseUrl}/?page=login&listing=${encodeURIComponent(payload.listingId)}&type=${encodeURIComponent(payload.notificationType)}`;
 
   const formattedQty = `${payload.quantity.toLocaleString('en-IN')} ${payload.unit}`;
-  const formattedRate = `${formatINRValue(payload.ratePerUnit)}/${payload.unit}`;
+  const formattedRate = formatPortalRate(payload.ratePerUnit, payload.unit);
   const formattedDate = formatDateTimeIST(payload.timestampIso);
   const safeLocation = payload.location.trim() || 'India (Verified Participant)';
 

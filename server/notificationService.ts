@@ -4,6 +4,11 @@ import { buildListingEmailContent } from './emailTemplates.ts';
 import type { NotificationDirection } from './emailTemplates.ts';
 import { isValidEmailAddress } from './emailService.ts';
 import type { EmailProviderName, EmailSender } from './emailService.ts';
+import {
+  formatPortalRate,
+  resolveEprCategoryGroup,
+  resolveRateBreakdown,
+} from '../shared/platformMargin.ts';
 
 export interface StoredListingRecord {
   id: string;
@@ -132,6 +137,18 @@ export function createFirestoreNotificationStore(db: Firestore): NotificationSto
       const snap = await db.collection(col).doc(listingId).get();
       if (!snap.exists) return null;
       const d = snap.data() as Record<string, unknown>;
+      const rawBaseRate = Number(type === 'buyer_requirement' ? d.maxBuyingRate : d.askingRate);
+      const rawUnit = String(d.rate_unit || d.unit || 'MT');
+      const marginBreakdown = resolveRateBreakdown(
+        {
+          base_rate: typeof d.base_rate === 'number' ? d.base_rate : undefined,
+          rate_unit: typeof d.rate_unit === 'string' ? d.rate_unit : undefined,
+          platform_margin: typeof d.platform_margin === 'number' ? d.platform_margin : undefined,
+          display_rate: typeof d.display_rate === 'number' ? d.display_rate : undefined,
+        },
+        rawBaseRate,
+        rawUnit
+      );
       return {
         id: String(d.id || snap.id),
         ownerUid: String(type === 'buyer_requirement' ? d.buyerUid : d.sellerUid),
@@ -140,8 +157,8 @@ export function createFirestoreNotificationStore(db: Firestore): NotificationSto
         subcategory: String(d.subcategory || 'Standard'),
         financialYear: String(d.financialYear || 'FY 2025-26'),
         quantity: Number(type === 'buyer_requirement' ? d.requiredQty : d.listedQty),
-        unit: String(d.unit || 'MT'),
-        rate: Number(type === 'buyer_requirement' ? d.maxBuyingRate : d.askingRate),
+        unit: marginBreakdown.rate_unit,
+        rate: marginBreakdown.display_rate,
         status: String(d.status || ''),
       };
     },
@@ -174,6 +191,9 @@ export function createFirestoreNotificationStore(db: Firestore): NotificationSto
         if (typeof uid === 'string') implicitUids.add(uid);
       }
 
+      const canonicalTargetGroup =
+        resolveEprCategoryGroup(categoryName) ?? resolveEprCategoryGroup(categoryId);
+
       const matched: StoredParticipantRecord[] = [];
       for (const d of snap.docs) {
         const data = d.data() as Record<string, unknown>;
@@ -184,14 +204,29 @@ export function createFirestoreNotificationStore(db: Firestore): NotificationSto
         const dealing = Array.isArray(data.dealingCategories)
           ? (data.dealingCategories.filter((x) => typeof x === 'string') as string[])
           : [];
+        const approved = Array.isArray(data.approvedEprCategories)
+          ? (data.approvedEprCategories.filter((x) => typeof x === 'string') as string[])
+          : [];
 
+        const approvedMatch =
+          recipientRole === 'seller' &&
+          approved.length > 0 &&
+          Boolean(
+            canonicalTargetGroup &&
+              approved.some((cat) => resolveEprCategoryGroup(cat) === canonicalTargetGroup)
+          );
         const explicitMatch =
           dealing.length > 0 &&
           (dealing.includes(categoryId) ||
-            dealing.some((c) => c.trim().toLowerCase() === categoryName.trim().toLowerCase()));
-        const implicitMatch = dealing.length === 0 && implicitUids.has(uid);
+            dealing.some((c) => c.trim().toLowerCase() === categoryName.trim().toLowerCase()) ||
+            Boolean(
+              canonicalTargetGroup &&
+                dealing.some((c) => resolveEprCategoryGroup(c) === canonicalTargetGroup)
+            ));
+        const implicitMatch =
+          approved.length === 0 && dealing.length === 0 && implicitUids.has(uid);
 
-        if (!explicitMatch && !implicitMatch) continue;
+        if (!approvedMatch && !explicitMatch && !implicitMatch) continue;
 
         matched.push({
           uid,
@@ -362,7 +397,7 @@ export async function dispatchCategoryListingNotifications(
 
   const publishedStatuses =
     params.notificationType === 'buyer_requirement'
-      ? ['Active', 'Partially Matched']
+      ? ['Open', 'Active', 'Partially Matched']
       : ['Active', 'Partially Allocated'];
   if (!publishedStatuses.includes(listing.status)) {
     const err = new Error(
@@ -477,7 +512,7 @@ export async function dispatchCategoryListingNotifications(
       params.notificationType === 'buyer_requirement' ? 'Requirement Updates' : 'Listing Updates';
     const listingVerb =
       params.notificationType === 'buyer_requirement' ? 'Buying Requirement' : 'Selling Offer';
-    const rateFormatted = `₹${listing.rate.toLocaleString('en-IN')}/${listing.unit}`;
+    const rateFormatted = formatPortalRate(listing.rate, listing.unit);
 
     await store.upsertUserNotification({
       id: notificationId,
@@ -603,7 +638,7 @@ export async function retryFailedEmailNotifications(
       log.notificationType === 'buyer_requirement' ? 'Requirement Updates' : 'Listing Updates';
     const listingVerb =
       log.notificationType === 'buyer_requirement' ? 'Buying Requirement' : 'Selling Offer';
-    const rateFormatted = `₹${listing.rate.toLocaleString('en-IN')}/${listing.unit}`;
+    const rateFormatted = formatPortalRate(listing.rate, listing.unit);
 
     await store.upsertUserNotification({
       id: log.notificationId,

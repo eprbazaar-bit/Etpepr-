@@ -29,7 +29,12 @@ import {
   StatusBadge,
 } from '../ui/DesignSystem';
 import { CompanyProfileView, DocumentsView, NotificationsView, PaymentsView } from './SharedPortalViews';
-import { BuyerTab, formatTime } from '../../types';
+import { BuyerTab, RequirementOffer, formatTime } from '../../types';
+import {
+  formatPortalRate,
+  isRequirementOpenForMatching,
+  RateUnit,
+} from '../../../shared/platformMargin';
 
 export const BuyerPortal: React.FC = () => {
   const {
@@ -40,6 +45,7 @@ export const BuyerPortal: React.FC = () => {
     subcategories,
     publishedRates,
     requirements,
+    requirementOffers,
     matches,
     offers,
     negotiations,
@@ -53,6 +59,7 @@ export const BuyerPortal: React.FC = () => {
     submitBuyerRequirement,
     withdrawRequirement,
     respondToOffer,
+    respondToRequirementOffer,
     uploadDocumentFile,
     addToast,
   } = useMarketplace();
@@ -66,6 +73,7 @@ export const BuyerPortal: React.FC = () => {
 
   const [reqSubcat, setReqSubcat] = useState('');
   const [reqFy, setReqFy] = useState('FY 2025-26');
+  const [reqUnit, setReqUnit] = useState<RateUnit>('MT');
   const [reqQty, setReqQty] = useState('');
   const [reqRate, setReqRate] = useState('');
   const [reqDate, setReqDate] = useState('');
@@ -85,6 +93,15 @@ export const BuyerPortal: React.FC = () => {
   const [counterQty, setCounterQty] = useState('');
   const [counterMsg, setCounterMsg] = useState('');
   const [showCounterForm, setShowCounterForm] = useState(false);
+
+  const [reqOfferConfirm, setReqOfferConfirm] = useState<{
+    offer: RequirementOffer;
+    action: 'accept' | 'reject';
+  } | null>(null);
+  const [reqCounterOffer, setReqCounterOffer] = useState<RequirementOffer | null>(null);
+  const [reqCounterRate, setReqCounterRate] = useState('');
+  const [reqCounterNote, setReqCounterNote] = useState('');
+  const [reqOfferBusy, setReqOfferBusy] = useState(false);
 
   useEffect(() => {
     if (activeCategories.length > 0 && !reqCatId) {
@@ -112,6 +129,10 @@ export const BuyerPortal: React.FC = () => {
     }
   }, [selectedCatObj, subcategories, reqSubcat, reqFy]);
 
+  const pendingReqOffersCount = requirementOffers.filter(
+    (o) => o.status === 'Pending' || (o.status === 'Countered' && o.counter_by === 'seller')
+  ).length;
+
   const navItems: SidebarNavItem[] = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'company-profile', label: 'Company Profile', icon: Building2 },
@@ -123,7 +144,7 @@ export const BuyerPortal: React.FC = () => {
       id: 'offers-received',
       label: 'Offers Received',
       icon: FileCheck2,
-      badge: offers.filter((o) => o.status === 'Pending Response').length,
+      badge: offers.filter((o) => o.status === 'Pending Response').length + pendingReqOffersCount,
     },
     { id: 'negotiation-history', label: 'Negotiation History', icon: History },
     { id: 'my-orders', label: 'My Orders', icon: PackageCheck },
@@ -170,6 +191,7 @@ export const BuyerPortal: React.FC = () => {
           financialYear: reqFy,
           requiredQty: Number(reqQty),
           maxBuyingRate: Number(reqRate),
+          unit: reqUnit,
           requiredDate: reqDate,
           additionalNotes: reqNotes,
         },
@@ -247,7 +269,7 @@ export const BuyerPortal: React.FC = () => {
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
             <MetricCard
               label="Active Requirements"
-              value={requirements.filter((r) => r.status === 'Active' || r.status === 'Partially Matched').length}
+              value={requirements.filter((r) => isRequirementOpenForMatching(r.status)).length}
               onClick={() => setBuyerTab('my-requirements')}
             />
             <MetricCard
@@ -258,7 +280,7 @@ export const BuyerPortal: React.FC = () => {
             />
             <MetricCard
               label="Offers Received"
-              value={offers.length}
+              value={offers.length + requirementOffers.length}
               accent="amber"
               onClick={() => setBuyerTab('offers-received')}
             />
@@ -318,7 +340,9 @@ export const BuyerPortal: React.FC = () => {
                             <td className="py-3 px-4 text-right font-mono tabular-nums">
                               {r.requiredQty} {r.unit}
                             </td>
-                            <td className="py-3 px-4 text-right font-mono tabular-nums">{formatINR(r.maxBuyingRate)}</td>
+                            <td className="py-3 px-4 text-right font-mono tabular-nums">
+                              {formatPortalRate(r.base_rate ?? r.maxBuyingRate, r.rate_unit ?? r.unit)}
+                            </td>
                             <td className="py-3 px-4">
                               <StatusBadge status={r.status} />
                             </td>
@@ -341,27 +365,49 @@ export const BuyerPortal: React.FC = () => {
                     Open Offers
                   </button>
                 </div>
-                {offers.length === 0 ? (
+                {offers.length === 0 && requirementOffers.length === 0 ? (
                   <div className="py-8 text-center text-xs text-[#64748B]">No offers received.</div>
                 ) : (
-                  offers.slice(0, 5).map((o) => (
-                    <div
-                      key={o.id}
-                      onClick={() => setBuyerTab('offer-details', o.id)}
-                      className="p-3 bg-[#F4F7FB] border border-[#E2E8F0] rounded-lg hover:border-[#10233F] cursor-pointer space-y-1"
-                    >
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-mono font-semibold text-[#10233F]">{o.id}</span>
-                        <StatusBadge status={o.status} />
+                  <>
+                    {requirementOffers.slice(0, 4).map((ro) => (
+                      <div
+                        key={ro.id}
+                        onClick={() => setBuyerTab('offers-received')}
+                        className="p-3 bg-[#F4F7FB] border border-[#E2E8F0] rounded-lg hover:border-[#10233F] cursor-pointer space-y-1"
+                      >
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-mono font-semibold text-[#10233F]">
+                            {ro.id} · {ro.requirementId}
+                          </span>
+                          <StatusBadge status={ro.status} />
+                        </div>
+                        <div className="text-sm font-semibold text-[#0A172A]">
+                          {ro.categoryName} · {ro.quantity.toLocaleString('en-IN')} {ro.rate_unit}
+                        </div>
+                        <div className="text-xs text-[#475569] font-mono">
+                          Offered Rate: {formatPortalRate(ro.display_rate, ro.rate_unit)} · Valid till {ro.validityDate}
+                        </div>
                       </div>
-                      <div className="text-sm font-semibold text-[#0A172A]">
-                        {o.categoryName} · {o.quantity} {o.unit}
+                    ))}
+                    {offers.slice(0, 4).map((o) => (
+                      <div
+                        key={o.id}
+                        onClick={() => setBuyerTab('offer-details', o.id)}
+                        className="p-3 bg-[#F4F7FB] border border-[#E2E8F0] rounded-lg hover:border-[#10233F] cursor-pointer space-y-1"
+                      >
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-mono font-semibold text-[#10233F]">{o.id}</span>
+                          <StatusBadge status={o.status} />
+                        </div>
+                        <div className="text-sm font-semibold text-[#0A172A]">
+                          {o.categoryName} · {o.quantity} {o.unit}
+                        </div>
+                        <div className="text-xs text-[#475569] font-mono">
+                          Offered Rate: {formatINR(o.offeredRate)}/{o.unit} · Valid till {o.expiryDate}
+                        </div>
                       </div>
-                      <div className="text-xs text-[#475569] font-mono">
-                        Offered Rate: {formatINR(o.offeredRate)}/{o.unit} · Valid till {o.expiryDate}
-                      </div>
-                    </div>
-                  ))
+                    ))}
+                  </>
                 )}
               </div>
 
@@ -527,42 +573,52 @@ export const BuyerPortal: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#334155] mb-1">
-                    Required Quantity ({selectedCatObj?.unit || 'MT'}) *
+                    Required Quantity ({reqUnit}) *
                   </label>
                   <div className="relative">
                     <input
                       type="number"
-                      min={1}
+                      min={0.01}
                       step="any"
                       value={reqQty}
                       onChange={(e) => setReqQty(e.target.value)}
                       placeholder="Enter required quantity"
-                      className="w-full h-10 pl-3 pr-12 text-sm font-mono border border-[#CBD5E1] rounded-lg"
+                      className="w-full h-10 pl-3 pr-20 text-sm font-mono border border-[#CBD5E1] rounded-lg"
                     />
-                    <span className="absolute right-3 top-2.5 text-xs font-mono text-[#94A3B8]">
-                      {selectedCatObj?.unit || 'MT'}
-                    </span>
+                    <select
+                      aria-label="Quantity and Rate Unit"
+                      value={reqUnit}
+                      onChange={(e) => setReqUnit(e.target.value as RateUnit)}
+                      className="absolute right-1.5 top-1.5 h-7 px-2 text-xs font-mono font-semibold text-[#334155] bg-[#F8FAFC] border border-[#CBD5E1] rounded"
+                    >
+                      <option value="MT">MT</option>
+                      <option value="KG">KG</option>
+                    </select>
                   </div>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#334155] mb-1">
-                    Maximum Buying Rate (INR / {selectedCatObj?.unit || 'MT'}) *
+                    Maximum Buying Rate (INR / {reqUnit}) *
                   </label>
                   <div className="relative">
                     <input
                       type="number"
-                      min={1}
+                      min={0.01}
                       step="any"
                       value={reqRate}
                       onChange={(e) => setReqRate(e.target.value)}
                       placeholder={
-                        selectedPublishedRate
+                        selectedPublishedRate && reqUnit === 'MT'
                           ? `Reference: ${selectedPublishedRate.rate}`
-                          : 'Enter target rate in INR'
+                          : reqUnit === 'KG'
+                            ? 'e.g. 1.20'
+                            : 'e.g. 1200'
                       }
-                      className="w-full h-10 pl-3 pr-12 text-sm font-mono border border-[#CBD5E1] rounded-lg"
+                      className="w-full h-10 pl-3 pr-16 text-sm font-mono border border-[#CBD5E1] rounded-lg"
                     />
-                    <span className="absolute right-3 top-2.5 text-xs font-mono text-[#94A3B8]">INR</span>
+                    <span className="absolute right-3 top-2.5 text-xs font-mono text-[#94A3B8]">
+                      /{reqUnit}
+                    </span>
                   </div>
                 </div>
                 <div>
@@ -653,13 +709,13 @@ export const BuyerPortal: React.FC = () => {
                   <div className="flex justify-between">
                     <span className="text-[#64748B]">Required Quantity</span>
                     <span className="font-mono font-semibold">
-                      {reqQty} {selectedCatObj.unit}
+                      {reqQty} {reqUnit}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-[#64748B]">Max Buying Rate</span>
                     <span className="font-mono font-semibold">
-                      {formatINR(Number(reqRate))}/{selectedCatObj.unit}
+                      {formatPortalRate(Number(reqRate), reqUnit)}
                     </span>
                   </div>
                 </div>
@@ -734,7 +790,9 @@ export const BuyerPortal: React.FC = () => {
                         </td>
                         <td className="py-3 px-4 text-right font-mono tabular-nums text-[#16A36A]">{r.matchedQty}</td>
                         <td className="py-3 px-4 text-right font-mono tabular-nums">{r.remainingQty}</td>
-                        <td className="py-3 px-4 text-right font-mono tabular-nums">{formatINR(r.maxBuyingRate)}</td>
+                        <td className="py-3 px-4 text-right font-mono tabular-nums">
+                          {formatPortalRate(r.base_rate ?? r.maxBuyingRate, r.rate_unit ?? r.unit)}
+                        </td>
                         <td className="py-3 px-4">
                           <StatusBadge status={r.status} />
                         </td>
@@ -814,7 +872,7 @@ export const BuyerPortal: React.FC = () => {
                 <div className="p-3 bg-[#F4F7FB] rounded-lg border border-[#E2E8F0]">
                   <div className="text-xs text-[#64748B]">Target Max Rate</div>
                   <div className="font-mono text-lg font-bold mt-1">
-                    {formatINR(activeReqDetail.maxBuyingRate)}/{activeReqDetail.unit}
+                    {formatPortalRate(activeReqDetail.base_rate ?? activeReqDetail.maxBuyingRate, activeReqDetail.rate_unit ?? activeReqDetail.unit)}
                   </div>
                 </div>
               </div>
@@ -937,64 +995,285 @@ export const BuyerPortal: React.FC = () => {
       )}
 
       {buyerTab === 'offers-received' && (
-        <div className="space-y-4">
+        <div className="space-y-5">
           <h1 className="font-display text-xl font-bold text-[#0A172A]">Offers Received from EPR Bazaar</h1>
-          {offers.length === 0 ? (
+
+          {requirementOffers.length === 0 && offers.length === 0 ? (
             <EmptyState
               title="No offers received."
-              description="When an EPR Bazaar facilitator shares an offer for your matched requirement, it will appear here."
+              description="When a verified seller or EPR Bazaar facilitator submits an offer for your requirement, it will appear here."
             />
           ) : (
-            <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-                      <th className="py-3 px-4">Offer ID</th>
-                      <th className="py-3 px-4">Match ID</th>
-                      <th className="py-3 px-4">Category</th>
-                      <th className="py-3 px-4 text-right">Quantity</th>
-                      <th className="py-3 px-4 text-right">Offered Rate</th>
-                      <th className="py-3 px-4">Offer Expiry</th>
-                      <th className="py-3 px-4">Status</th>
-                      <th className="py-3 px-4 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#F1F5F9] text-sm">
-                    {offers.map((o) => (
-                      <tr key={o.id} className="hover:bg-[#F8FAFC]">
-                        <td className="py-3 px-4 font-mono text-xs font-semibold text-[#10233F]">{o.id}</td>
-                        <td className="py-3 px-4 font-mono text-xs">{o.matchId}</td>
-                        <td className="py-3 px-4 font-medium">{o.categoryName}</td>
-                        <td className="py-3 px-4 text-right font-mono tabular-nums">
-                          {o.quantity} {o.unit}
-                        </td>
-                        <td className="py-3 px-4 text-right font-mono font-semibold tabular-nums">
-                          {formatINR(o.offeredRate)}
-                        </td>
-                        <td className="py-3 px-4 font-mono text-xs text-[#64748B]">{o.expiryDate}</td>
-                        <td className="py-3 px-4">
-                          <StatusBadge status={o.status} />
-                        </td>
-                        <td className="py-3 px-4 text-right">
-                          <Button
-                            variant="primary"
-                            size="sm"
-                            onClick={() => {
-                              setShowCounterForm(false);
-                              setBuyerTab('offer-details', o.id);
-                            }}
-                          >
-                            Open Offer
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <>
+              {requirementOffers.length > 0 && (
+                <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
+                  <div className="h-11 px-4 border-b border-[#F1F5F9] flex items-center justify-between">
+                    <h2 className="font-display text-sm font-semibold text-[#0A172A]">
+                      Seller Offers on Your Requirements ({requirementOffers.length})
+                    </h2>
+                    <span className="text-[11px] text-[#64748B]">Seller identity protected by EPR Bazaar</span>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                          <th className="py-3 px-4">Offer ID</th>
+                          <th className="py-3 px-4">Requirement</th>
+                          <th className="py-3 px-4">Category</th>
+                          <th className="py-3 px-4 text-right">Quantity</th>
+                          <th className="py-3 px-4 text-right">Offered Rate</th>
+                          <th className="py-3 px-4">Validity</th>
+                          <th className="py-3 px-4">Status</th>
+                          <th className="py-3 px-4 text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#F1F5F9] text-sm">
+                        {requirementOffers.map((ro) => {
+                          const canAct =
+                            ro.status === 'Pending' || (ro.status === 'Countered' && ro.counter_by === 'seller');
+                          const activeRateUnit = ro.counter_rate_unit ?? ro.rate_unit;
+                          return (
+                            <tr key={ro.id} className="hover:bg-[#F8FAFC]">
+                              <td className="py-3 px-4 font-mono text-xs font-semibold text-[#10233F]">{ro.id}</td>
+                              <td className="py-3 px-4 font-mono text-xs">{ro.requirementId}</td>
+                              <td className="py-3 px-4">
+                                <div className="font-medium text-[#0A172A]">{ro.categoryName}</div>
+                                <div className="text-[11px] text-[#64748B]">
+                                  {ro.subcategory} · {ro.financialYear}
+                                </div>
+                              </td>
+                              <td className="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap">
+                                {ro.quantity.toLocaleString('en-IN')} {ro.rate_unit}
+                              </td>
+                              <td className="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap">
+                                <div className="font-semibold text-[#0A172A]">
+                                  {formatPortalRate(ro.display_rate, ro.rate_unit)}
+                                </div>
+                                {ro.counter_base_rate !== undefined && (
+                                  <div className="text-[11px] text-[#1E3A8A] mt-0.5">
+                                    {ro.counter_by === 'buyer'
+                                      ? `Your Counter: ${formatPortalRate(ro.counter_base_rate, activeRateUnit)}`
+                                      : `Counter Received: ${formatPortalRate(ro.counter_display_rate ?? ro.counter_base_rate, activeRateUnit)}`}
+                                  </div>
+                                )}
+                              </td>
+                              <td className="py-3 px-4 font-mono text-xs text-[#64748B] whitespace-nowrap">
+                                {ro.validityDate}
+                              </td>
+                              <td className="py-3 px-4">
+                                <StatusBadge status={ro.status} />
+                              </td>
+                              <td className="py-3 px-4 text-right whitespace-nowrap">
+                                {canAct ? (
+                                  <div className="inline-flex items-center gap-1.5">
+                                    <Button
+                                      variant="emerald"
+                                      size="sm"
+                                      onClick={() => setReqOfferConfirm({ offer: ro, action: 'accept' })}
+                                    >
+                                      Accept
+                                    </Button>
+                                    <Button
+                                      variant="secondary"
+                                      size="sm"
+                                      onClick={() => {
+                                        setReqCounterOffer(ro);
+                                        setReqCounterRate(String(ro.counter_display_rate ?? ro.display_rate));
+                                        setReqCounterNote('');
+                                      }}
+                                    >
+                                      Counter Rate
+                                    </Button>
+                                    <Button
+                                      variant="danger"
+                                      size="sm"
+                                      onClick={() => setReqOfferConfirm({ offer: ro, action: 'reject' })}
+                                    >
+                                      Reject
+                                    </Button>
+                                  </div>
+                                ) : (
+                                  <span className="text-xs text-[#64748B]">
+                                    {ro.status === 'Countered' ? 'Awaiting seller' : ro.status}
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {offers.length > 0 && (
+                <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                          <th className="py-3 px-4">Offer ID</th>
+                          <th className="py-3 px-4">Match ID</th>
+                          <th className="py-3 px-4">Category</th>
+                          <th className="py-3 px-4 text-right">Quantity</th>
+                          <th className="py-3 px-4 text-right">Offered Rate</th>
+                          <th className="py-3 px-4">Offer Expiry</th>
+                          <th className="py-3 px-4">Status</th>
+                          <th className="py-3 px-4 text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#F1F5F9] text-sm">
+                        {offers.map((o) => (
+                          <tr key={o.id} className="hover:bg-[#F8FAFC]">
+                            <td className="py-3 px-4 font-mono text-xs font-semibold text-[#10233F]">{o.id}</td>
+                            <td className="py-3 px-4 font-mono text-xs">{o.matchId}</td>
+                            <td className="py-3 px-4 font-medium">{o.categoryName}</td>
+                            <td className="py-3 px-4 text-right font-mono tabular-nums">
+                              {o.quantity} {o.unit}
+                            </td>
+                            <td className="py-3 px-4 text-right font-mono font-semibold tabular-nums">
+                              {formatINR(o.offeredRate)}
+                            </td>
+                            <td className="py-3 px-4 font-mono text-xs text-[#64748B]">{o.expiryDate}</td>
+                            <td className="py-3 px-4">
+                              <StatusBadge status={o.status} />
+                            </td>
+                            <td className="py-3 px-4 text-right">
+                              <Button
+                                variant="primary"
+                                size="sm"
+                                onClick={() => {
+                                  setShowCounterForm(false);
+                                  setBuyerTab('offer-details', o.id);
+                                }}
+                              >
+                                Open Offer
+                              </Button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </>
           )}
+
+          <ConfirmModal
+            open={reqOfferConfirm !== null}
+            onClose={() => setReqOfferConfirm(null)}
+            onConfirm={async () => {
+              if (!reqOfferConfirm) return;
+              const target = reqOfferConfirm;
+              setReqOfferConfirm(null);
+              await respondToRequirementOffer({
+                offer: target.offer,
+                action: target.action,
+              });
+            }}
+            title={reqOfferConfirm?.action === 'accept' ? 'Accept Seller Offer' : 'Reject Seller Offer'}
+            description={
+              reqOfferConfirm
+                ? reqOfferConfirm.action === 'accept'
+                  ? `Confirm acceptance of offer ${reqOfferConfirm.offer.id} for ${reqOfferConfirm.offer.quantity.toLocaleString('en-IN')} ${reqOfferConfirm.offer.rate_unit} at ${formatPortalRate(
+                      reqOfferConfirm.offer.counter_by === 'seller' && reqOfferConfirm.offer.counter_display_rate !== undefined
+                        ? reqOfferConfirm.offer.counter_display_rate
+                        : reqOfferConfirm.offer.display_rate,
+                      reqOfferConfirm.offer.counter_rate_unit ?? reqOfferConfirm.offer.rate_unit
+                    )}.`
+                  : `Are you sure you want to reject offer ${reqOfferConfirm.offer.id}?`
+                : ''
+            }
+            confirmLabel={reqOfferConfirm?.action === 'accept' ? 'Accept Offer' : 'Reject Offer'}
+            variant={reqOfferConfirm?.action === 'accept' ? 'emerald' : 'danger'}
+          />
+
+          <Modal
+            open={reqCounterOffer !== null}
+            onClose={() => setReqCounterOffer(null)}
+            title={reqCounterOffer ? `Counter Rate · ${reqCounterOffer.id}` : 'Counter Rate'}
+            subtitle={
+              reqCounterOffer
+                ? `${reqCounterOffer.categoryName} · ${reqCounterOffer.quantity.toLocaleString('en-IN')} ${reqCounterOffer.rate_unit}`
+                : undefined
+            }
+            maxWidth="max-w-md"
+          >
+            {reqCounterOffer && (
+              <form
+                className="space-y-4"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const parsed = Number(reqCounterRate);
+                  if (!Number.isFinite(parsed) || parsed <= 0) {
+                    addToast({ type: 'error', title: 'Please enter a valid counter rate greater than 0.' });
+                    return;
+                  }
+                  setReqOfferBusy(true);
+                  try {
+                    await respondToRequirementOffer({
+                      offer: reqCounterOffer,
+                      action: 'counter',
+                      counterRate: parsed,
+                      counterUnit: reqCounterOffer.rate_unit,
+                      counterNote: reqCounterNote,
+                    });
+                    setReqCounterOffer(null);
+                  } finally {
+                    setReqOfferBusy(false);
+                  }
+                }}
+              >
+                <div className="p-3 bg-[#F4F7FB] border border-[#E2E8F0] rounded-lg text-xs flex justify-between">
+                  <span className="text-[#64748B]">Current Offered Rate</span>
+                  <span className="font-mono font-semibold text-[#0A172A]">
+                    {formatPortalRate(
+                      reqCounterOffer.counter_by === 'seller' && reqCounterOffer.counter_display_rate !== undefined
+                        ? reqCounterOffer.counter_display_rate
+                        : reqCounterOffer.display_rate,
+                      reqCounterOffer.counter_rate_unit ?? reqCounterOffer.rate_unit
+                    )}
+                  </span>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#334155] mb-1">
+                    Your Counter Rate (INR / {reqCounterOffer.rate_unit}) *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min={0.01}
+                    step="0.01"
+                    value={reqCounterRate}
+                    onChange={(e) => setReqCounterRate(e.target.value)}
+                    className="w-full h-10 px-3 text-sm font-mono border border-[#CBD5E1] rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#334155] mb-1">
+                    Note (Optional)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={reqCounterNote}
+                    onChange={(e) => setReqCounterNote(e.target.value)}
+                    placeholder="Optional terms or delivery timeline..."
+                    className="w-full p-2.5 text-sm border border-[#CBD5E1] rounded-lg"
+                  />
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button type="button" variant="secondary" onClick={() => setReqCounterOffer(null)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" variant="primary" disabled={reqOfferBusy}>
+                    {reqOfferBusy ? 'Sending...' : 'Send Counter Rate'}
+                  </Button>
+                </div>
+              </form>
+            )}
+          </Modal>
         </div>
       )}
 
@@ -1116,7 +1395,8 @@ export const BuyerPortal: React.FC = () => {
                       <input
                         type="number"
                         required
-                        min={1}
+                        min={0.01}
+                        step="0.01"
                         value={counterRate}
                         onChange={(e) => setCounterRate(e.target.value)}
                         className="w-full h-9 px-3 text-sm font-mono bg-white border border-[#CBD5E1] rounded-lg"

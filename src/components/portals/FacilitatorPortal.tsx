@@ -20,6 +20,7 @@ import { PortalShell, SidebarNavItem } from './PortalShell';
 import { Button, EmptyState, formatINR, MetricCard, Modal, SkeletonTable, StatusBadge } from '../ui/DesignSystem';
 import { NotificationsView, PaymentsView } from './SharedPortalViews';
 import { BuyerAccount, FacilitatorTab, OrderStatus, SellerAccount, formatTime } from '../../types';
+import { isRequirementOpenForMatching } from '../../../shared/platformMargin';
 
 export const FacilitatorPortal: React.FC = () => {
   const {
@@ -112,7 +113,7 @@ export const FacilitatorPortal: React.FC = () => {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <MetricCard
               label="Active Buyer Requirements"
-              value={requirements.filter((r) => r.status === 'Active' || r.status === 'Partially Matched').length}
+              value={requirements.filter((r) => isRequirementOpenForMatching(r.status)).length}
               onClick={() => setFacilitatorTab('buyer-requirements')}
             />
             <MetricCard

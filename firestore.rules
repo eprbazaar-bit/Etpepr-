@@ -58,6 +58,13 @@ service cloud.firestore {
       return isAdmin() || isFacilitator();
     }
 
+    function isValidOptionalMarginFields(data) {
+      return (!('base_rate' in data) || (data.base_rate is number && data.base_rate >= 0))
+        && (!('rate_unit' in data) || data.rate_unit in ['KG', 'MT'])
+        && (!('platform_margin' in data) || (data.platform_margin is number && data.platform_margin >= 0))
+        && (!('display_rate' in data) || (data.display_rate is number && data.display_rate >= 0));
+    }
+
     // Entity Validators
     function isValidUser(data) {
       return data.keys().hasAll(['uid', 'email', 'role', 'profileCompleted', 'status', 'createdAt', 'updatedAt'])
@@ -111,7 +118,7 @@ service cloud.firestore {
 
     function isValidSeller(data) {
       return data.keys().hasAll(['uid', 'companyId', 'companyName', 'contactPerson', 'email', 'mobile', 'gstin', 'eprRegNo', 'recyclerType', 'verification', 'status', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'companyId', 'companyName', 'contactPerson', 'email', 'mobile', 'gstin', 'cin', 'eprRegNo', 'recyclerType', 'city', 'state', 'dealingCategories', 'emailNotificationsEnabled', 'verification', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'companyId', 'companyName', 'contactPerson', 'email', 'mobile', 'gstin', 'cin', 'eprRegNo', 'recyclerType', 'city', 'state', 'dealingCategories', 'approvedEprCategories', 'emailNotificationsEnabled', 'verification', 'status', 'createdAt', 'updatedAt'])
         && isValidId(data.uid)
         && isValidId(data.companyId)
         && data.companyName is string && data.companyName.size() >= 2 && data.companyName.size() <= 180
@@ -125,6 +132,7 @@ service cloud.firestore {
         && (!('city' in data) || (data.city is string && data.city.size() <= 80))
         && (!('state' in data) || (data.state is string && data.state.size() <= 80))
         && (!('dealingCategories' in data) || (data.dealingCategories is list && data.dealingCategories.size() <= 30 && (data.dealingCategories.size() == 0 || data.dealingCategories[0] is string)))
+        && (!('approvedEprCategories' in data) || (data.approvedEprCategories is list && data.approvedEprCategories.size() <= 12 && (data.approvedEprCategories.size() == 0 || data.approvedEprCategories[0] is string)))
         && (!('emailNotificationsEnabled' in data) || data.emailNotificationsEnabled is bool)
         && data.verification in ['Pending Review', 'Verified', 'Action Required']
         && data.status in ['Active', 'Suspended', 'Pending']
@@ -195,11 +203,12 @@ service cloud.firestore {
 
     function isValidRequirement(data) {
       return data.keys().hasAll(['id', 'buyerUid', 'categoryId', 'categoryName', 'subcategory', 'financialYear', 'requiredQty', 'matchedQty', 'remainingQty', 'unit', 'maxBuyingRate', 'status', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'buyerUid', 'categoryId', 'categoryName', 'subcategory', 'financialYear', 'requiredQty', 'matchedQty', 'remainingQty', 'unit', 'maxBuyingRate', 'requiredDate', 'additionalNotes', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'buyerUid', 'categoryId', 'categoryName', 'eprCategoryGroup', 'subcategory', 'financialYear', 'requiredQty', 'matchedQty', 'remainingQty', 'unit', 'maxBuyingRate', 'base_rate', 'rate_unit', 'platform_margin', 'display_rate', 'requiredDate', 'additionalNotes', 'status', 'createdAt', 'updatedAt'])
         && isValidId(data.id)
         && isValidId(data.buyerUid)
         && isValidId(data.categoryId)
         && data.categoryName is string && data.categoryName.size() <= 100
+        && (!('eprCategoryGroup' in data) || (data.eprCategoryGroup is string && data.eprCategoryGroup.size() <= 40))
         && data.subcategory is string && data.subcategory.size() <= 120
         && data.financialYear is string && data.financialYear.size() <= 20
         && data.requiredQty is number && data.requiredQty > 0
@@ -207,16 +216,17 @@ service cloud.firestore {
         && data.remainingQty is number && data.remainingQty >= 0
         && data.unit is string && data.unit.size() <= 16
         && data.maxBuyingRate is number && data.maxBuyingRate > 0
+        && isValidOptionalMarginFields(data)
         && (!('requiredDate' in data) || (data.requiredDate is string && data.requiredDate.size() <= 32))
         && (!('additionalNotes' in data) || (data.additionalNotes is string && data.additionalNotes.size() <= 1000))
-        && data.status in ['Draft', 'Pending Approval', 'Active', 'Partially Matched', 'Matched', 'Order Confirmed', 'Rejected', 'Withdrawn']
+        && data.status in ['Draft', 'Pending Approval', 'Open', 'Active', 'Partially Matched', 'Matched', 'Order Confirmed', 'Rejected', 'Withdrawn']
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
 
     function isValidListing(data) {
       return data.keys().hasAll(['id', 'sellerUid', 'categoryId', 'categoryName', 'subcategory', 'financialYear', 'listedQty', 'allocatedQty', 'remainingQty', 'unit', 'askingRate', 'status', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'sellerUid', 'categoryId', 'categoryName', 'subcategory', 'financialYear', 'listedQty', 'allocatedQty', 'remainingQty', 'unit', 'askingRate', 'certificateRef', 'additionalInfo', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'sellerUid', 'categoryId', 'categoryName', 'subcategory', 'financialYear', 'listedQty', 'allocatedQty', 'remainingQty', 'unit', 'askingRate', 'base_rate', 'rate_unit', 'platform_margin', 'display_rate', 'certificateRef', 'additionalInfo', 'status', 'createdAt', 'updatedAt'])
         && isValidId(data.id)
         && isValidId(data.sellerUid)
         && isValidId(data.categoryId)
@@ -228,6 +238,7 @@ service cloud.firestore {
         && data.remainingQty is number && data.remainingQty >= 0
         && data.unit is string && data.unit.size() <= 16
         && data.askingRate is number && data.askingRate > 0
+        && isValidOptionalMarginFields(data)
         && (!('certificateRef' in data) || (data.certificateRef is string && data.certificateRef.size() <= 80))
         && (!('additionalInfo' in data) || (data.additionalInfo is string && data.additionalInfo.size() <= 1000))
         && data.status in ['Draft', 'Pending Approval', 'Active', 'Paused', 'Partially Allocated', 'Allocated', 'Rejected', 'Withdrawn']
@@ -264,7 +275,7 @@ service cloud.firestore {
 
     function isValidOffer(data) {
       return data.keys().hasAll(['id', 'matchId', 'targetParty', 'partyUid', 'categoryName', 'subcategory', 'financialYear', 'quantity', 'unit', 'offeredRate', 'gstPercent', 'expiryDate', 'facilitatorMessage', 'status', 'createdByUid', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'matchId', 'targetParty', 'partyUid', 'categoryName', 'subcategory', 'financialYear', 'quantity', 'unit', 'offeredRate', 'gstPercent', 'expiryDate', 'facilitatorMessage', 'status', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'matchId', 'targetParty', 'partyUid', 'categoryName', 'subcategory', 'financialYear', 'quantity', 'unit', 'offeredRate', 'base_rate', 'rate_unit', 'platform_margin', 'display_rate', 'gstPercent', 'expiryDate', 'facilitatorMessage', 'status', 'createdByUid', 'createdAt', 'updatedAt'])
         && isValidId(data.id)
         && isValidId(data.matchId)
         && data.targetParty in ['buyer', 'seller']
@@ -275,6 +286,7 @@ service cloud.firestore {
         && data.quantity is number && data.quantity > 0
         && data.unit is string && data.unit.size() <= 16
         && data.offeredRate is number && data.offeredRate > 0
+        && isValidOptionalMarginFields(data)
         && data.gstPercent is number && data.gstPercent >= 0
         && data.expiryDate is string && data.expiryDate.size() <= 32
         && data.facilitatorMessage is string && data.facilitatorMessage.size() <= 1000
@@ -286,7 +298,7 @@ service cloud.firestore {
 
     function isValidNegotiation(data) {
       return data.keys().hasAll(['id', 'matchId', 'buyerUid', 'sellerUid', 'actor', 'actorUid', 'actionType', 'message', 'visibleToBuyer', 'visibleToSeller', 'createdAt'])
-        && data.keys().hasOnly(['id', 'matchId', 'buyerUid', 'sellerUid', 'actor', 'actorUid', 'actionType', 'rate', 'quantity', 'message', 'visibleToBuyer', 'visibleToSeller', 'createdAt'])
+        && data.keys().hasOnly(['id', 'matchId', 'buyerUid', 'sellerUid', 'actor', 'actorUid', 'actionType', 'rate', 'base_rate', 'rate_unit', 'platform_margin', 'display_rate', 'quantity', 'message', 'visibleToBuyer', 'visibleToSeller', 'createdAt'])
         && isValidId(data.id)
         && isValidId(data.matchId)
         && isValidId(data.buyerUid)
@@ -295,6 +307,7 @@ service cloud.firestore {
         && isValidId(data.actorUid)
         && data.actionType in ['Offer Sent', 'Counteroffer', 'Accepted', 'Rejected', 'Facilitator Note']
         && (!('rate' in data) || data.rate is number)
+        && isValidOptionalMarginFields(data)
         && (!('quantity' in data) || data.quantity is number)
         && data.message is string && data.message.size() <= 1000
         && data.visibleToBuyer is bool
@@ -550,7 +563,7 @@ service cloud.firestore {
 
     function isValidSellerOffer(data) {
       return data.keys().hasAll(['id', 'sellerUid', 'sellerCompanyId', 'sellerCompanyName', 'sellerVerification', 'categoryId', 'categoryName', 'materialName', 'categoryType', 'availableQty', 'quantityUnit', 'sellingRatePerKg', 'minOrderQty', 'minOrderUnit', 'state', 'city', 'validityDate', 'status', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'sellerUid', 'sellerCompanyId', 'sellerCompanyName', 'sellerVerification', 'categoryId', 'categoryName', 'materialName', 'categoryType', 'availableQty', 'quantityUnit', 'sellingRatePerKg', 'minOrderQty', 'minOrderUnit', 'state', 'city', 'validityDate', 'remarks', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'sellerUid', 'sellerCompanyId', 'sellerCompanyName', 'sellerVerification', 'categoryId', 'categoryName', 'materialName', 'categoryType', 'availableQty', 'quantityUnit', 'sellingRatePerKg', 'base_rate', 'rate_unit', 'platform_margin', 'display_rate', 'minOrderQty', 'minOrderUnit', 'state', 'city', 'validityDate', 'remarks', 'status', 'createdAt', 'updatedAt'])
         && isValidId(data.id)
         && data.id.size() >= 3 && data.id.size() <= 64
         && isValidId(data.sellerUid)
@@ -564,6 +577,7 @@ service cloud.firestore {
         && data.availableQty is number && data.availableQty > 0
         && data.quantityUnit in ['KG', 'MT']
         && data.sellingRatePerKg is number && data.sellingRatePerKg > 0
+        && isValidOptionalMarginFields(data)
         && data.minOrderQty is number && data.minOrderQty > 0
         && data.minOrderUnit in ['KG', 'MT']
         && data.state is string && data.state.size() >= 2 && data.state.size() <= 80
@@ -577,7 +591,7 @@ service cloud.firestore {
 
     function isValidOfferEnquiry(data) {
       return data.keys().hasAll(['id', 'offerId', 'sellerUid', 'buyerUid', 'buyerCompanyName', 'buyerContactPerson', 'buyerCity', 'buyerState', 'offerMaterialName', 'offerCategoryName', 'requestedQty', 'requestedUnit', 'proposedRatePerKg', 'message', 'status', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'offerId', 'sellerUid', 'buyerUid', 'buyerCompanyName', 'buyerContactPerson', 'buyerCity', 'buyerState', 'offerMaterialName', 'offerCategoryName', 'requestedQty', 'requestedUnit', 'proposedRatePerKg', 'message', 'status', 'sellerResponseNote', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'offerId', 'sellerUid', 'buyerUid', 'buyerCompanyName', 'buyerContactPerson', 'buyerCity', 'buyerState', 'offerMaterialName', 'offerCategoryName', 'requestedQty', 'requestedUnit', 'proposedRatePerKg', 'base_rate', 'rate_unit', 'platform_margin', 'display_rate', 'message', 'status', 'sellerResponseNote', 'createdAt', 'updatedAt'])
         && isValidId(data.id)
         && data.id.size() >= 3 && data.id.size() <= 64
         && isValidId(data.offerId)
@@ -593,9 +607,44 @@ service cloud.firestore {
         && data.requestedQty is number && data.requestedQty > 0
         && data.requestedUnit in ['KG', 'MT']
         && data.proposedRatePerKg is number && data.proposedRatePerKg >= 0
+        && isValidOptionalMarginFields(data)
         && data.message is string && data.message.size() >= 5 && data.message.size() <= 1000
         && data.status in ['New', 'Reviewed', 'Responded', 'Closed']
         && (!('sellerResponseNote' in data) || (data.sellerResponseNote is string && data.sellerResponseNote.size() <= 1000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRequirementOffer(data) {
+      return data.keys().hasAll(['id', 'requirementId', 'buyerUid', 'sellerUid', 'categoryId', 'categoryName', 'eprCategoryGroup', 'subcategory', 'financialYear', 'quantity', 'unit', 'base_rate', 'rate_unit', 'platform_margin', 'display_rate', 'validityDate', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'requirementId', 'buyerUid', 'sellerUid', 'categoryId', 'categoryName', 'eprCategoryGroup', 'subcategory', 'financialYear', 'quantity', 'unit', 'base_rate', 'rate_unit', 'platform_margin', 'display_rate', 'validityDate', 'notes', 'status', 'counter_base_rate', 'counter_rate_unit', 'counter_platform_margin', 'counter_display_rate', 'counter_note', 'counter_by', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id.size() >= 3 && data.id.size() <= 64
+        && isValidId(data.requirementId)
+        && data.requirementId.size() >= 3 && data.requirementId.size() <= 64
+        && isValidId(data.buyerUid)
+        && isValidId(data.sellerUid)
+        && isValidId(data.categoryId)
+        && data.categoryName is string && data.categoryName.size() >= 2 && data.categoryName.size() <= 100
+        && data.eprCategoryGroup is string && data.eprCategoryGroup.size() >= 2 && data.eprCategoryGroup.size() <= 40
+        && data.subcategory is string && data.subcategory.size() >= 1 && data.subcategory.size() <= 120
+        && data.financialYear is string && data.financialYear.size() >= 4 && data.financialYear.size() <= 20
+        && data.quantity is number && data.quantity > 0
+        && data.unit in ['KG', 'MT']
+        && data.base_rate is number && data.base_rate > 0
+        && data.rate_unit in ['KG', 'MT']
+        && data.platform_margin is number
+        && ((data.rate_unit == 'KG' && data.platform_margin == 0.1) || (data.rate_unit == 'MT' && data.platform_margin == 100))
+        && data.display_rate is number && data.display_rate > data.base_rate
+        && data.validityDate is string && data.validityDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+        && data.status in ['Pending', 'Accepted', 'Rejected', 'Countered']
+        && (!('counter_base_rate' in data) || (data.counter_base_rate is number && data.counter_base_rate > 0))
+        && (!('counter_rate_unit' in data) || data.counter_rate_unit in ['KG', 'MT'])
+        && (!('counter_platform_margin' in data) || (data.counter_platform_margin is number && (data.counter_platform_margin == 0.1 || data.counter_platform_margin == 100)))
+        && (!('counter_display_rate' in data) || (data.counter_display_rate is number && data.counter_display_rate > 0))
+        && (!('counter_note' in data) || (data.counter_note is string && data.counter_note.size() <= 1000))
+        && (!('counter_by' in data) || data.counter_by in ['buyer', 'seller'])
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -759,16 +808,24 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 9. buyer_requirements (no seller read access!)
+    // 9. buyer_requirements (anonymized, no PII; open requirements visible to signed-in participants for category-based matching)
     match /buyer_requirements/{requirementId} {
-      allow get: if isValidId(requirementId) && isSignedIn() && (existing().buyerUid == request.auth.uid || isStaff());
-      allow list: if isSignedIn() && (existing().buyerUid == request.auth.uid || isStaff());
+      allow get: if isValidId(requirementId) && isSignedIn() && (
+        existing().buyerUid == request.auth.uid ||
+        existing().status in ['Open', 'Active', 'Partially Matched'] ||
+        isStaff()
+      );
+      allow list: if isSignedIn() && (
+        existing().buyerUid == request.auth.uid ||
+        existing().status in ['Open', 'Active', 'Partially Matched'] ||
+        isStaff()
+      );
       allow create: if isValidId(requirementId) && isSignedIn() && isValidRequirement(incoming())
         && incoming().id == requirementId
         && incoming().buyerUid == request.auth.uid
         && incoming().matchedQty == 0
         && incoming().remainingQty == incoming().requiredQty
-        && incoming().status in ['Draft', 'Pending Approval', 'Active']
+        && incoming().status in ['Draft', 'Pending Approval', 'Open', 'Active']
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && exists(/databases/$(database)/documents/categories/$(incoming().categoryId));
@@ -820,7 +877,7 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && (
             (incoming().status in ['Active', 'Paused', 'Withdrawn'] && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
-            (incoming().diff(existing()).affectedKeys().hasOnly(['listedQty', 'remainingQty', 'askingRate', 'additionalInfo', 'updatedAt']))
+            (incoming().diff(existing()).affectedKeys().hasOnly(['listedQty', 'remainingQty', 'askingRate', 'unit', 'base_rate', 'rate_unit', 'platform_margin', 'display_rate', 'additionalInfo', 'updatedAt']))
           ))
       );
       allow delete: if false;
@@ -1118,7 +1175,7 @@ service cloud.firestore {
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && exists(/databases/$(database)/documents/categories/$(incoming().categoryId))
-          && incoming().diff(existing()).affectedKeys().hasOnly(['categoryId', 'categoryName', 'materialName', 'categoryType', 'availableQty', 'quantityUnit', 'sellingRatePerKg', 'minOrderQty', 'minOrderUnit', 'state', 'city', 'validityDate', 'remarks', 'status', 'updatedAt'])
+          && incoming().diff(existing()).affectedKeys().hasOnly(['categoryId', 'categoryName', 'materialName', 'categoryType', 'availableQty', 'quantityUnit', 'sellingRatePerKg', 'base_rate', 'rate_unit', 'platform_margin', 'display_rate', 'minOrderQty', 'minOrderUnit', 'state', 'city', 'validityDate', 'remarks', 'status', 'updatedAt'])
           && (
             incoming().status in ['Draft', 'Pending Approval', 'Deactivated'] ||
             (incoming().status == 'Active' && get(/databases/$(database)/documents/sellers/$(request.auth.uid)).data.verification == 'Verified')
@@ -1165,6 +1222,66 @@ service cloud.firestore {
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'sellerResponseNote', 'updatedAt']))
+      );
+      allow delete: if false;
+    }
+
+    // 31. requirement_offers (strict visibility: sellers see ONLY own offers; buyers see ONLY offers on their own requirements)
+    match /requirement_offers/{offerId} {
+      allow get: if isValidId(offerId) && isSignedIn() && (
+        existing().sellerUid == request.auth.uid ||
+        existing().buyerUid == request.auth.uid ||
+        isStaff()
+      );
+      allow list: if isSignedIn() && (
+        existing().sellerUid == request.auth.uid ||
+        existing().buyerUid == request.auth.uid ||
+        isStaff()
+      );
+      allow create: if isValidId(offerId) && isSignedIn() && isValidRequirementOffer(incoming())
+        && incoming().id == offerId
+        && incoming().sellerUid == request.auth.uid
+        && incoming().buyerUid != request.auth.uid
+        && incoming().status == 'Pending'
+        && exists(/databases/$(database)/documents/sellers/$(request.auth.uid))
+        && exists(/databases/$(database)/documents/buyer_requirements/$(incoming().requirementId))
+        && get(/databases/$(database)/documents/buyer_requirements/$(incoming().requirementId)).data.buyerUid == incoming().buyerUid
+        && get(/databases/$(database)/documents/buyer_requirements/$(incoming().requirementId)).data.status in ['Open', 'Active', 'Partially Matched']
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(offerId) && isSignedIn() && isValidRequirementOffer(incoming()) && (
+        (isAdmin()
+          && incoming().id == existing().id
+          && incoming().requirementId == existing().requirementId
+          && incoming().buyerUid == existing().buyerUid
+          && incoming().sellerUid == existing().sellerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time) ||
+        (existing().buyerUid == request.auth.uid
+          && incoming().id == existing().id
+          && incoming().requirementId == existing().requirementId
+          && incoming().buyerUid == existing().buyerUid
+          && incoming().sellerUid == existing().sellerUid
+          && incoming().categoryId == existing().categoryId
+          && incoming().base_rate == existing().base_rate
+          && incoming().display_rate == existing().display_rate
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().status in ['Accepted', 'Rejected', 'Countered']
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'counter_base_rate', 'counter_rate_unit', 'counter_platform_margin', 'counter_display_rate', 'counter_note', 'counter_by', 'updatedAt'])) ||
+        (existing().sellerUid == request.auth.uid
+          && existing().status == 'Countered'
+          && incoming().id == existing().id
+          && incoming().requirementId == existing().requirementId
+          && incoming().buyerUid == existing().buyerUid
+          && incoming().sellerUid == existing().sellerUid
+          && incoming().categoryId == existing().categoryId
+          && incoming().base_rate == existing().base_rate
+          && incoming().display_rate == existing().display_rate
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().status in ['Accepted', 'Rejected', 'Countered']
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'counter_base_rate', 'counter_rate_unit', 'counter_platform_margin', 'counter_display_rate', 'counter_note', 'counter_by', 'updatedAt']))
       );
       allow delete: if false;
     }

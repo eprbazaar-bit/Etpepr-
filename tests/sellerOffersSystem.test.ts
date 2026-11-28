@@ -233,7 +233,7 @@ describe('ETP EPR Bazaar Seller Rate Offers, Social Sharing & SEO System', () =>
     assert.ok(links.linkedinUrl.startsWith('https://www.linkedin.com/sharing/share-offsite/?url='));
     assert.ok(links.telegramUrl.startsWith('https://t.me/share/url?url='));
     assert.ok(links.shareMessage.includes(canonicalUrl));
-    assert.ok(links.shareMessage.includes('₹7.50/KG'));
+    assert.ok(links.shareMessage.includes('₹7.60/KG'));
 
     const seo = buildOfferSeoMetadata(SAMPLE_ACTIVE_OFFER, SAMPLE_ACTIVE_OFFER.id);
     assert.equal(seo.robots, 'index, follow');

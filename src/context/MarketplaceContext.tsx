@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -57,6 +57,7 @@ import {
   PlatformSettingsRecord,
   PublicPage,
   PublishedEprRate,
+  RequirementOffer,
   SellerAccount,
   SellerListing,
   SellerOfferRecord,
@@ -71,16 +72,19 @@ import {
   UserRole,
 } from '../types';
 import {
+  adminUpdateSellerApprovedCategoriesDoc,
   completeCompanyOnboarding,
   confirmMatchAndCreateOrderDoc,
   createBuyerRequirementDoc,
   createNotificationIfUnique,
+  createRequirementOfferDoc,
   createSellerListingDoc,
   deletePublishedRateDoc,
   dispatchCategoryEmailNotificationsApi,
   facilitatorSendOfferDoc,
   recomputeMarketRate,
   respondToOfferDoc,
+  respondToRequirementOfferDoc,
   retryFailedEmailsApi,
   runMatchingForListing,
   runMatchingForRequirement,
@@ -117,6 +121,12 @@ import {
   buildOfferSeoMetadata,
   SellerOfferFormInput,
 } from '../../shared/sellerOffers';
+import {
+  calculateMarginRate,
+  normalizeApprovedEprCategories,
+  RateUnit,
+  sellerCanViewRequirement,
+} from '../../shared/platformMargin';
 import {
   createOfferEnquiryDoc,
   createSellerOfferDoc,
@@ -169,6 +179,8 @@ interface MarketplaceContextValue {
   authorizedFacilitators: AuthorizedFacilitator[];
   admins: AdminAccount[];
   requirements: BuyerRequirement[];
+  openMatchedRequirements: BuyerRequirement[];
+  requirementOffers: RequirementOffer[];
   listings: SellerListing[];
   publicListings: SellerListing[];
   publicSellerOffers: SellerOfferRecord[];
@@ -223,6 +235,7 @@ interface MarketplaceContextValue {
       financialYear: string;
       requiredQty: number;
       maxBuyingRate: number;
+      unit?: RateUnit;
       requiredDate?: string;
       additionalNotes?: string;
     },
@@ -236,13 +249,35 @@ interface MarketplaceContextValue {
       financialYear: string;
       listedQty: number;
       askingRate: number;
+      unit?: RateUnit;
       certificateRef?: string;
       additionalInfo?: string;
     },
     asDraft?: boolean
   ) => Promise<string>;
   updateListingStatus: (id: string, status: SellerListing['status']) => Promise<void>;
-  editListing: (id: string, qty: number, askingRate: number, additionalInfo: string) => Promise<void>;
+  editListing: (
+    id: string,
+    qty: number,
+    askingRate: number,
+    additionalInfo: string,
+    unit?: RateUnit
+  ) => Promise<void>;
+  submitRequirementOffer: (params: {
+    requirement: BuyerRequirement;
+    rate: number;
+    quantity: number;
+    unit: RateUnit;
+    validityDate: string;
+    notes?: string;
+  }) => Promise<string>;
+  respondToRequirementOffer: (params: {
+    offer: RequirementOffer;
+    action: 'accept' | 'reject' | 'counter';
+    counterRate?: number;
+    counterUnit?: RateUnit;
+    counterNote?: string;
+  }) => Promise<void>;
   submitSellerRateOffer: (
     input: SellerOfferFormInput,
     asDraft?: boolean
@@ -294,6 +329,7 @@ interface MarketplaceContextValue {
   adminApproveListing: (listing: SellerListing, decision: 'Active' | 'Rejected') => Promise<void>;
   adminApproveRequirement: (req: BuyerRequirement, decision: 'Active' | 'Rejected') => Promise<void>;
   adminVerifyUser: (type: 'buyer' | 'seller', uid: string, verification: 'Verified' | 'Action Required') => Promise<void>;
+  adminUpdateSellerApprovedCategories: (sellerUid: string, approvedCategories: string[]) => Promise<void>;
   adminSaveCategory: (params: {
     id?: string;
     code: string;
@@ -546,6 +582,8 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [authorizedFacilitators, setAuthorizedFacilitators] = useState<AuthorizedFacilitator[]>([]);
   const [admins, setAdmins] = useState<AdminAccount[]>([]);
   const [requirements, setRequirements] = useState<BuyerRequirement[]>([]);
+  const [allOpenRequirements, setAllOpenRequirements] = useState<BuyerRequirement[]>([]);
+  const [requirementOffers, setRequirementOffers] = useState<RequirementOffer[]>([]);
   const [listings, setListings] = useState<SellerListing[]>([]);
   const [publicListings, setPublicListings] = useState<SellerListing[]>([]);
   const [publicSellerOffers, setPublicSellerOffers] = useState<SellerOfferRecord[]>([]);
@@ -553,6 +591,11 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [offerEnquiries, setOfferEnquiries] = useState<OfferEnquiryRecord[]>([]);
   const [matches, setMatches] = useState<MatchOpportunity[]>([]);
   const [offers, setOffers] = useState<MarketplaceOffer[]>([]);
+
+  const openMatchedRequirements = useMemo(
+    () => allOpenRequirements.filter((req) => sellerCanViewRequirement(currentSeller, req)),
+    [allOpenRequirements, currentSeller]
+  );
   const [negotiations, setNegotiations] = useState<NegotiationEntry[]>([]);
   const [orders, setOrders] = useState<MarketplaceOrder[]>([]);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
@@ -1149,6 +1192,12 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
           setOfferEnquiries(sortEnquiriesNewestFirst(s.docs.map((d) => d.data() as OfferEnquiryRecord)));
         }, onErr('offer_enquiries'))
       );
+      unsubs.push(
+        onSnapshot(query(collection(db, 'requirement_offers'), where('buyerUid', '==', uid)), (s) => {
+          const rows = s.docs.map((d) => d.data() as RequirementOffer);
+          setRequirementOffers(sortOffersNewestFirst(rows as unknown as SellerOfferRecord[]) as unknown as RequirementOffer[]);
+        }, onErr('requirement_offers'))
+      );
     } else if (role === 'seller') {
       unsubs.push(
         onSnapshot(doc(db, 'sellers', uid), (s) => {
@@ -1160,6 +1209,21 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
         onSnapshot(query(collection(db, 'seller_listings'), where('sellerUid', '==', uid)), (s) => {
           setListings(s.docs.map((d) => d.data() as SellerListing));
         }, onErr('seller_listings'))
+      );
+      unsubs.push(
+        onSnapshot(
+          query(collection(db, 'buyer_requirements'), where('status', 'in', ['Open', 'Active', 'Partially Matched'])),
+          (s) => {
+            setAllOpenRequirements(s.docs.map((d) => d.data() as BuyerRequirement));
+          },
+          onErr('buyer_requirements')
+        )
+      );
+      unsubs.push(
+        onSnapshot(query(collection(db, 'requirement_offers'), where('sellerUid', '==', uid)), (s) => {
+          const rows = s.docs.map((d) => d.data() as RequirementOffer);
+          setRequirementOffers(sortOffersNewestFirst(rows as unknown as SellerOfferRecord[]) as unknown as RequirementOffer[]);
+        }, onErr('requirement_offers'))
       );
       unsubs.push(
         onSnapshot(query(collection(db, 'matches'), where('sellerUid', '==', uid)), (s) => {
@@ -1217,6 +1281,10 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
       unsubs.push(onSnapshot(collection(db, 'buyers'), (s) => { setBuyers(s.docs.map((d) => d.data() as BuyerAccount)); done(); }, onErr('buyers')));
       unsubs.push(onSnapshot(collection(db, 'sellers'), (s) => setSellers(s.docs.map((d) => d.data() as SellerAccount)), onErr('sellers')));
       unsubs.push(onSnapshot(collection(db, 'buyer_requirements'), (s) => setRequirements(s.docs.map((d) => d.data() as BuyerRequirement)), onErr('buyer_requirements')));
+      unsubs.push(onSnapshot(collection(db, 'requirement_offers'), (s) => {
+        const rows = s.docs.map((d) => d.data() as RequirementOffer);
+        setRequirementOffers(sortOffersNewestFirst(rows as unknown as SellerOfferRecord[]) as unknown as RequirementOffer[]);
+      }, onErr('requirement_offers')));
       unsubs.push(onSnapshot(collection(db, 'seller_listings'), (s) => setListings(s.docs.map((d) => d.data() as SellerListing)), onErr('seller_listings')));
       unsubs.push(onSnapshot(collection(db, 'seller_offers'), (s) => setSellerOffers(sortOffersNewestFirst(s.docs.map((d) => d.data() as SellerOfferRecord))), onErr('seller_offers')));
       unsubs.push(onSnapshot(collection(db, 'offer_enquiries'), (s) => setOfferEnquiries(sortEnquiriesNewestFirst(s.docs.map((d) => d.data() as OfferEnquiryRecord))), onErr('offer_enquiries')));
@@ -1452,6 +1520,8 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     setAuthorizedFacilitators([]);
     setAdmins([]);
     setRequirements([]);
+    setAllOpenRequirements([]);
+    setRequirementOffers([]);
     setListings([]);
     setSellerOffers([]);
     setOfferEnquiries([]);
@@ -1515,6 +1585,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
       financialYear: string;
       requiredQty: number;
       maxBuyingRate: number;
+      unit?: RateUnit;
       requiredDate?: string;
       additionalNotes?: string;
     },
@@ -1535,7 +1606,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
       'Buyer',
       asDraft ? 'Saved Requirement Draft' : 'Submitted Requirement',
       id,
-      `${params.requiredQty} ${params.category.unit} ${params.category.name}`
+      `${params.requiredQty} ${params.unit ?? params.category.unit} ${params.category.name}`
     );
     addToast({
       type: 'success',
@@ -1566,6 +1637,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
       financialYear: string;
       listedQty: number;
       askingRate: number;
+      unit?: RateUnit;
       certificateRef?: string;
       additionalInfo?: string;
     },
@@ -1588,7 +1660,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
       'Seller',
       asDraft ? 'Saved Listing Draft' : status === 'Active' ? 'Published Active Listing' : 'Submitted Listing for Approval',
       id,
-      `${params.listedQty} ${params.category.unit} ${params.category.name}`
+      `${params.listedQty} ${params.unit ?? params.category.unit} ${params.category.name}`
     );
     addToast({
       type: 'success',
@@ -1623,14 +1695,27 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   };
 
-  const editListing = async (id: string, qty: number, askingRate: number, additionalInfo: string) => {
+  const editListing = async (
+    id: string,
+    qty: number,
+    askingRate: number,
+    additionalInfo: string,
+    unit?: RateUnit
+  ) => {
     const existing = listings.find((l) => l.id === id);
     if (!existing) return;
+    const effectiveUnit = unit ?? existing.rate_unit ?? existing.unit;
+    const margin = calculateMarginRate(askingRate, effectiveUnit);
     try {
       await updateDoc(doc(db, 'seller_listings', id), {
         listedQty: qty,
         remainingQty: Math.max(0, qty - existing.allocatedQty),
-        askingRate,
+        unit: unit ?? existing.unit,
+        askingRate: margin.base_rate,
+        base_rate: margin.base_rate,
+        rate_unit: margin.rate_unit,
+        platform_margin: margin.platform_margin,
+        display_rate: margin.display_rate,
         additionalInfo: additionalInfo.slice(0, 1000),
         updatedAt: serverTimestamp(),
       });
@@ -1642,6 +1727,66 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     } catch (error) {
       handleFirestoreError(error, OperationType.UPDATE, `seller_listings/${id}`);
     }
+  };
+
+  const submitRequirementOffer = async (params: {
+    requirement: BuyerRequirement;
+    rate: number;
+    quantity: number;
+    unit: RateUnit;
+    validityDate: string;
+    notes?: string;
+  }): Promise<string> => {
+    if (!authUser || role !== 'seller') {
+      throw new Error('Seller authentication required to submit an offer.');
+    }
+    const id = await createRequirementOfferDoc({
+      requirement: params.requirement,
+      sellerUid: authUser.uid,
+      sellerEmail: authUser.email || '',
+      rate: params.rate,
+      quantity: params.quantity,
+      unit: params.unit,
+      validityDate: params.validityDate,
+      notes: params.notes,
+    });
+    addToast({
+      type: 'success',
+      title: `Offer ${id} submitted to buyer`,
+      description: 'The buyer has been notified in their dashboard.',
+    });
+    return id;
+  };
+
+  const respondToRequirementOffer = async (params: {
+    offer: RequirementOffer;
+    action: 'accept' | 'reject' | 'counter';
+    counterRate?: number;
+    counterUnit?: RateUnit;
+    counterNote?: string;
+  }): Promise<void> => {
+    if (!authUser || (role !== 'buyer' && role !== 'seller')) {
+      throw new Error('Buyer or Seller authentication required.');
+    }
+    await respondToRequirementOfferDoc({
+      offer: params.offer,
+      actorUid: authUser.uid,
+      actorEmail: authUser.email || '',
+      actorRole: role,
+      action: params.action,
+      counterRate: params.counterRate,
+      counterUnit: params.counterUnit,
+      counterNote: params.counterNote,
+    });
+    addToast({
+      type: params.action === 'accept' ? 'success' : params.action === 'reject' ? 'warning' : 'info',
+      title:
+        params.action === 'accept'
+          ? `Offer ${params.offer.id} accepted`
+          : params.action === 'reject'
+            ? `Offer ${params.offer.id} rejected`
+            : `Counter rate sent on offer ${params.offer.id}`,
+    });
   };
 
   const submitSellerRateOffer = async (
@@ -1929,15 +2074,44 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     if (!authUser) return;
     const col = type === 'buyer' ? 'buyers' : 'sellers';
     try {
-      await updateDoc(doc(db, col, uid), {
+      const updates: Record<string, unknown> = {
         verification,
         updatedAt: serverTimestamp(),
-      });
+      };
+      if (type === 'seller' && verification === 'Verified') {
+        const targetSeller = sellers.find((s) => s.uid === uid);
+        if (
+          targetSeller &&
+          (!targetSeller.approvedEprCategories || targetSeller.approvedEprCategories.length === 0) &&
+          targetSeller.dealingCategories &&
+          targetSeller.dealingCategories.length > 0
+        ) {
+          const inferred = normalizeApprovedEprCategories(targetSeller.dealingCategories);
+          if (inferred.length > 0) {
+            updates.approvedEprCategories = inferred;
+          }
+        }
+      }
+      await updateDoc(doc(db, col, uid), updates);
       await writeAuditLog(authUser.uid, authUser.email || '', 'Admin', `KYC ${verification}`, uid, `Updated ${type}`);
       addToast({ type: 'success', title: `Participant ${uid} marked ${verification}` });
     } catch (error) {
       handleFirestoreError(error, OperationType.UPDATE, `${col}/${uid}`);
     }
+  };
+
+  const adminUpdateSellerApprovedCategories = async (sellerUid: string, approvedCategories: string[]) => {
+    if (!authUser) throw new Error('Administrator sign-in required.');
+    const normalized = await adminUpdateSellerApprovedCategoriesDoc({
+      sellerUid,
+      approvedCategories,
+      adminUid: authUser.uid,
+      adminEmail: authUser.email || '',
+    });
+    addToast({
+      type: 'success',
+      title: `Updated approved EPR categories (${normalized.length})`,
+    });
   };
 
   const adminSaveCategory = async (params: {
@@ -2732,6 +2906,8 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
         authorizedFacilitators,
         admins,
         requirements,
+        openMatchedRequirements,
+        requirementOffers,
         listings,
         publicListings,
         publicSellerOffers,
@@ -2773,6 +2949,8 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
         submitSellerListing,
         updateListingStatus,
         editListing,
+        submitRequirementOffer,
+        respondToRequirementOffer,
         submitSellerRateOffer,
         editSellerRateOffer,
         updateSellerRateOfferStatus,
@@ -2786,6 +2964,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
         adminApproveListing,
         adminApproveRequirement,
         adminVerifyUser,
+        adminUpdateSellerApprovedCategories,
         adminSaveCategory,
         adminToggleCategory,
         adminSavePublishedRate,

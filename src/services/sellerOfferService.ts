@@ -18,6 +18,7 @@ import {
   SellerOfferStatus,
   validateSellerOfferInput,
 } from '../../shared/sellerOffers';
+import { calculateMarginRate } from '../../shared/platformMargin';
 import {
   BuyerAccount,
   FirestoreTime,
@@ -83,6 +84,10 @@ export function toSellerOfferBase(offer: SellerOfferRecord): SellerOfferBase {
     availableQty: offer.availableQty,
     quantityUnit: offer.quantityUnit,
     sellingRatePerKg: offer.sellingRatePerKg,
+    base_rate: offer.base_rate,
+    rate_unit: offer.rate_unit,
+    platform_margin: offer.platform_margin,
+    display_rate: offer.display_rate,
     minOrderQty: offer.minOrderQty,
     minOrderUnit: offer.minOrderUnit,
     state: offer.state,
@@ -122,6 +127,8 @@ export async function createSellerOfferDoc(params: {
   const sellerCompanyName = (params.sellerAccount?.companyName || 'Registered EPR Seller').trim().slice(0, 180);
   const sellerVerification = params.sellerAccount?.verification || 'Pending Review';
 
+  const margin = calculateMarginRate(params.input.sellingRatePerKg, 'KG');
+
   const payload = {
     id,
     sellerUid: params.sellerUid,
@@ -134,7 +141,11 @@ export async function createSellerOfferDoc(params: {
     categoryType: params.input.categoryType.trim().slice(0, 100),
     availableQty: Number(params.input.availableQty),
     quantityUnit: params.input.quantityUnit,
-    sellingRatePerKg: Number(Number(params.input.sellingRatePerKg).toFixed(2)),
+    sellingRatePerKg: margin.base_rate,
+    base_rate: margin.base_rate,
+    rate_unit: margin.rate_unit,
+    platform_margin: margin.platform_margin,
+    display_rate: margin.display_rate,
     minOrderQty: Number(params.input.minOrderQty),
     minOrderUnit: params.input.minOrderUnit,
     state: params.input.state.trim().slice(0, 80),
@@ -187,6 +198,8 @@ export async function updateSellerOfferDoc(params: {
   const safeStatus: SellerOfferStatus =
     params.targetStatus === 'Active' && !isVerifiedSeller ? 'Pending Approval' : params.targetStatus;
 
+  const margin = calculateMarginRate(params.input.sellingRatePerKg, 'KG');
+
   const updates = {
     categoryId: params.input.categoryId.trim().slice(0, 80),
     categoryName: params.input.categoryName.trim().slice(0, 100),
@@ -194,7 +207,11 @@ export async function updateSellerOfferDoc(params: {
     categoryType: params.input.categoryType.trim().slice(0, 100),
     availableQty: Number(params.input.availableQty),
     quantityUnit: params.input.quantityUnit,
-    sellingRatePerKg: Number(Number(params.input.sellingRatePerKg).toFixed(2)),
+    sellingRatePerKg: margin.base_rate,
+    base_rate: margin.base_rate,
+    rate_unit: margin.rate_unit,
+    platform_margin: margin.platform_margin,
+    display_rate: margin.display_rate,
     minOrderQty: Number(params.input.minOrderQty),
     minOrderUnit: params.input.minOrderUnit,
     state: params.input.state.trim().slice(0, 80),
@@ -317,6 +334,8 @@ export async function createOfferEnquiryDoc(params: {
   const buyerCity = (params.buyerAccount?.city || 'India').trim().slice(0, 80);
   const buyerState = (params.buyerAccount?.state || 'India').trim().slice(0, 80);
 
+  const enquiryMargin = calculateMarginRate(params.proposedRatePerKg, 'KG');
+
   const payload = {
     id: enquiryId,
     offerId: params.offer.id,
@@ -330,7 +349,11 @@ export async function createOfferEnquiryDoc(params: {
     offerCategoryName: params.offer.categoryName.slice(0, 100),
     requestedQty: Number(params.requestedQty),
     requestedUnit: params.requestedUnit,
-    proposedRatePerKg: Number(Number(params.proposedRatePerKg).toFixed(2)),
+    proposedRatePerKg: enquiryMargin.base_rate,
+    base_rate: enquiryMargin.base_rate,
+    rate_unit: enquiryMargin.rate_unit,
+    platform_margin: enquiryMargin.platform_margin,
+    display_rate: enquiryMargin.display_rate,
     message: cleanMsg,
     status: 'New' as const,
     sellerResponseNote: '',
@@ -346,7 +369,7 @@ export async function createOfferEnquiryDoc(params: {
       'seller',
       'Offers',
       `New Buyer Enquiry on Offer ${params.offer.id}`,
-      `${buyerCompanyName} (${buyerCity}, ${buyerState}) enquired for ${formatOfferQuantity(payload.requestedQty, payload.requestedUnit)} of ${params.offer.materialName} at ${formatOfferRatePerKg(payload.proposedRatePerKg)}. Open My Selling Offers > Buyer Enquiries to respond.`,
+      `${buyerCompanyName} (${buyerCity}, ${buyerState}) enquired for ${formatOfferQuantity(payload.requestedQty, payload.requestedUnit)} of ${params.offer.materialName} at ${formatOfferRatePerKg(enquiryMargin.display_rate)}. Open My Selling Offers > Buyer Enquiries to respond.`,
       `offer_enq_${enquiryId}`
     );
 
@@ -356,7 +379,7 @@ export async function createOfferEnquiryDoc(params: {
       'Buyer',
       'Submitted Offer Enquiry',
       params.offer.id,
-      `Enquiry ${enquiryId} for ${formatOfferQuantity(payload.requestedQty, payload.requestedUnit)} ${params.offer.materialName} @ ${formatOfferRatePerKg(payload.proposedRatePerKg)}`
+      `Enquiry ${enquiryId} for ${formatOfferQuantity(payload.requestedQty, payload.requestedUnit)} ${params.offer.materialName} · Base ${formatOfferRatePerKg(enquiryMargin.base_rate)} · Display ${formatOfferRatePerKg(enquiryMargin.display_rate)}`
     );
 
     return enquiryId;

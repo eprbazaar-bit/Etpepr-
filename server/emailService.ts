@@ -101,7 +101,7 @@ export function resolveFromAddress(
   if (activeProvider === 'smtp' && cleanedSmtpUser && isValidEmailAddress(cleanedSmtpUser)) {
     return `EPR Bazaar Alerts <${cleanedSmtpUser}>`;
   }
-  return 'EPR Bazaar Alerts <alerts@eprbazaar.com>';
+  return 'EPR Bazaar <no_reply@eprbazaar.com>';
 }
 
 export function createEmailSender(customConfig?: EmailProviderConfig): EmailSender {

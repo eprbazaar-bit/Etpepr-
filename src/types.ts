@@ -235,6 +235,7 @@ export interface SellerAccount {
   city?: string;
   state?: string;
   dealingCategories?: string[];
+  approvedEprCategories?: string[];
   emailNotificationsEnabled?: boolean;
   verification: 'Verified' | 'Pending Review' | 'Action Required';
   status: 'Active' | 'Suspended' | 'Pending';
@@ -276,6 +277,7 @@ export interface AdminAccount {
 export type RequirementStatus =
   | 'Draft'
   | 'Pending Approval'
+  | 'Open'
   | 'Active'
   | 'Partially Matched'
   | 'Matched'
@@ -288,6 +290,7 @@ export interface BuyerRequirement {
   buyerUid: string;
   categoryId: string;
   categoryName: string;
+  eprCategoryGroup?: string;
   subcategory: string;
   financialYear: string;
   requiredQty: number;
@@ -295,6 +298,10 @@ export interface BuyerRequirement {
   remainingQty: number;
   unit: string;
   maxBuyingRate: number;
+  base_rate?: number;
+  rate_unit?: 'KG' | 'MT';
+  platform_margin?: number;
+  display_rate?: number;
   requiredDate?: string;
   additionalNotes?: string;
   status: RequirementStatus;
@@ -324,6 +331,10 @@ export interface SellerListing {
   remainingQty: number;
   unit: string;
   askingRate: number;
+  base_rate?: number;
+  rate_unit?: 'KG' | 'MT';
+  platform_margin?: number;
+  display_rate?: number;
   certificateRef?: string;
   additionalInfo?: string;
   status: ListingStatus;
@@ -374,6 +385,10 @@ export interface NegotiationEntry {
   actorUid: string;
   actionType: 'Offer Sent' | 'Counteroffer' | 'Accepted' | 'Rejected' | 'Facilitator Note';
   rate?: number;
+  base_rate?: number;
+  rate_unit?: 'KG' | 'MT';
+  platform_margin?: number;
+  display_rate?: number;
   quantity?: number;
   message: string;
   visibleToBuyer: boolean;
@@ -394,11 +409,46 @@ export interface MarketplaceOffer {
   quantity: number;
   unit: string;
   offeredRate: number;
+  base_rate?: number;
+  rate_unit?: 'KG' | 'MT';
+  platform_margin?: number;
+  display_rate?: number;
   gstPercent: number;
   expiryDate: string;
   facilitatorMessage: string;
   status: OfferStatus;
   createdByUid: string;
+  createdAt?: FirestoreTime;
+  updatedAt?: FirestoreTime;
+}
+
+export type RequirementOfferStatus = 'Pending' | 'Accepted' | 'Rejected' | 'Countered';
+
+export interface RequirementOffer {
+  id: string;
+  requirementId: string;
+  buyerUid: string;
+  sellerUid: string;
+  categoryId: string;
+  categoryName: string;
+  eprCategoryGroup: string;
+  subcategory: string;
+  financialYear: string;
+  quantity: number;
+  unit: 'KG' | 'MT';
+  base_rate: number;
+  rate_unit: 'KG' | 'MT';
+  platform_margin: number;
+  display_rate: number;
+  validityDate: string;
+  notes?: string;
+  status: RequirementOfferStatus;
+  counter_base_rate?: number;
+  counter_rate_unit?: 'KG' | 'MT';
+  counter_platform_margin?: number;
+  counter_display_rate?: number;
+  counter_note?: string;
+  counter_by?: 'buyer' | 'seller';
   createdAt?: FirestoreTime;
   updatedAt?: FirestoreTime;
 }
@@ -825,6 +875,10 @@ export interface SellerOfferRecord {
   availableQty: number;
   quantityUnit: 'KG' | 'MT';
   sellingRatePerKg: number;
+  base_rate?: number;
+  rate_unit?: 'KG' | 'MT';
+  platform_margin?: number;
+  display_rate?: number;
   minOrderQty: number;
   minOrderUnit: 'KG' | 'MT';
   state: string;
@@ -850,6 +904,10 @@ export interface OfferEnquiryRecord {
   requestedQty: number;
   requestedUnit: 'KG' | 'MT';
   proposedRatePerKg: number;
+  base_rate?: number;
+  rate_unit?: 'KG' | 'MT';
+  platform_margin?: number;
+  display_rate?: number;
   message: string;
   status: 'New' | 'Reviewed' | 'Responded' | 'Closed';
   sellerResponseNote?: string;

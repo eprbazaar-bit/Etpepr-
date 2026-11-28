@@ -8,6 +8,7 @@ import {
   formatOfferQuantity,
   formatOfferRatePerKg,
   formatValidityDateDisplay,
+  getSellerOfferDisplayRate,
   sanitizeSvgText,
 } from '../shared/sellerOffers.ts';
 import type { SellerOfferBase } from '../shared/sellerOffers.ts';
@@ -57,7 +58,7 @@ export function buildOfferOgSvg(
     66
   );
   const priceText = sanitizeSvgText(
-    offer ? formatOfferRatePerKg(offer.sellingRatePerKg) : 'Live Rates',
+    offer ? formatOfferRatePerKg(getSellerOfferDisplayRate(offer)) : 'Live Rates',
     24
   );
   const qtyText = sanitizeSvgText(

@@ -131,6 +131,7 @@ export const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
   const normalized = status.toLowerCase();
   let classes = 'bg-[#F1F5F9] text-[#475569] border-[#CBD5E1]';
   if (
+    normalized === 'open' ||
     normalized.includes('verified') ||
     normalized.includes('active') ||
     normalized.includes('accepted') ||

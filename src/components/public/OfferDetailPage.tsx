@@ -24,6 +24,8 @@ import {
   formatOfferRatePerKg,
   formatValidityDateDisplay,
   getEffectiveOfferStatus,
+  getSellerOfferBaseRate,
+  getSellerOfferDisplayRate,
   isOfferPubliclyVisible,
 } from '../../../shared/sellerOffers';
 import { formatTime, SellerOfferRecord } from '../../types';
@@ -101,7 +103,7 @@ export const OfferDetailPage: React.FC = () => {
     if (!offer) return;
     setRequestedQty((prev) => prev || String(offer.minOrderQty));
     setRequestedUnit(offer.minOrderUnit);
-    setProposedRate((prev) => prev || String(offer.sellingRatePerKg));
+    setProposedRate((prev) => prev || String(getSellerOfferDisplayRate(offer)));
   }, [offer]);
 
   const scrollToEnquiryPanel = () => {
@@ -264,7 +266,7 @@ export const OfferDetailPage: React.FC = () => {
                   Offered Selling Rate
                 </div>
                 <div className="font-mono text-2xl font-bold text-[#15803D] tabular-nums mt-1">
-                  {formatOfferRatePerKg(offer.sellingRatePerKg)}
+                  {formatOfferRatePerKg(isOwner ? getSellerOfferBaseRate(offer) : getSellerOfferDisplayRate(offer))}
                 </div>
                 <div className="text-[11px] text-[#166534] mt-1">Excl. applicable GST</div>
               </div>
@@ -638,7 +640,7 @@ export const OfferDetailPage: React.FC = () => {
                     </div>
                     <div className="font-mono text-[#334155] tabular-nums">
                       {formatOfferQuantity(enq.requestedQty, enq.requestedUnit)} @{' '}
-                      {formatOfferRatePerKg(enq.proposedRatePerKg)}
+                      {formatOfferRatePerKg(enq.base_rate ?? enq.proposedRatePerKg)}
                     </div>
                     <p className="text-[#475569]">{enq.message}</p>
                     {enq.sellerResponseNote && (

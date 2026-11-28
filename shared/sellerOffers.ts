@@ -1,4 +1,5 @@
 import { CANONICAL_ORIGIN, SITE_BRAND_NAME, OPERATOR_LEGAL_NAME, escapeXml } from './seoEngine.ts';
+import { calculateMarginRate, formatPortalRate, resolveRateBreakdown } from './platformMargin.ts';
 
 export type SellerOfferUnit = 'KG' | 'MT';
 
@@ -26,6 +27,10 @@ export interface SellerOfferBase {
   availableQty: number;
   quantityUnit: SellerOfferUnit;
   sellingRatePerKg: number;
+  base_rate?: number;
+  rate_unit?: SellerOfferUnit;
+  platform_margin?: number;
+  display_rate?: number;
   minOrderQty: number;
   minOrderUnit: SellerOfferUnit;
   state: string;
@@ -137,13 +142,21 @@ export function normalizeQuantityToKg(qty: number, unit: SellerOfferUnit): numbe
   return unit === 'MT' ? qty * 1000 : qty;
 }
 
+export function getSellerOfferDisplayRate(
+  offer: Pick<SellerOfferBase, 'sellingRatePerKg' | 'base_rate' | 'rate_unit' | 'platform_margin' | 'display_rate'>
+): number {
+  return resolveRateBreakdown(offer, offer.sellingRatePerKg, 'KG').display_rate;
+}
+
+export function getSellerOfferBaseRate(
+  offer: Pick<SellerOfferBase, 'sellingRatePerKg' | 'base_rate' | 'rate_unit' | 'platform_margin' | 'display_rate'>
+): number {
+  return resolveRateBreakdown(offer, offer.sellingRatePerKg, 'KG').base_rate;
+}
+
 export function formatOfferRatePerKg(ratePerKg: number): string {
   if (!Number.isFinite(ratePerKg)) return '₹0.00/KG';
-  const formatted = ratePerKg.toLocaleString('en-IN', {
-    minimumFractionDigits: Number.isInteger(ratePerKg) ? 0 : 2,
-    maximumFractionDigits: 2,
-  });
-  return `₹${formatted}/KG`;
+  return formatPortalRate(ratePerKg, 'KG');
 }
 
 export function formatOfferQuantity(qty: number, unit: SellerOfferUnit): string {
@@ -265,10 +278,11 @@ export function filterPublicSellerOffers<T extends SellerOfferBase>(
     if (stateFilter && stateFilter !== 'all' && offer.state.toLowerCase() !== stateFilter) {
       return false;
     }
-    if (typeof criteria.minPrice === 'number' && Number.isFinite(criteria.minPrice) && offer.sellingRatePerKg < criteria.minPrice) {
+    const publicDisplayRate = getSellerOfferDisplayRate(offer);
+    if (typeof criteria.minPrice === 'number' && Number.isFinite(criteria.minPrice) && publicDisplayRate < criteria.minPrice) {
       return false;
     }
-    if (typeof criteria.maxPrice === 'number' && Number.isFinite(criteria.maxPrice) && offer.sellingRatePerKg > criteria.maxPrice) {
+    if (typeof criteria.maxPrice === 'number' && Number.isFinite(criteria.maxPrice) && publicDisplayRate > criteria.maxPrice) {
       return false;
     }
     if (typeof criteria.minQtyKg === 'number' && Number.isFinite(criteria.minQtyKg) && criteria.minQtyKg > 0) {
@@ -309,7 +323,7 @@ export function buildSocialShareLinks(
   origin = CANONICAL_ORIGIN
 ): SocialShareLinks {
   const offerUrl = buildOfferCanonicalUrl(offer.id, origin);
-  const priceText = formatOfferRatePerKg(offer.sellingRatePerKg);
+  const priceText = formatOfferRatePerKg(getSellerOfferDisplayRate(offer));
   const qtyText = formatOfferQuantity(offer.availableQty, offer.quantityUnit);
   const moqText = formatOfferQuantity(offer.minOrderQty, offer.minOrderUnit);
   const validUntil = formatValidityDateDisplay(offer.validityDate);
@@ -392,7 +406,8 @@ export function buildOfferSeoMetadata(
     };
   }
 
-  const priceText = formatOfferRatePerKg(offer.sellingRatePerKg);
+  const publicDisplayRate = getSellerOfferDisplayRate(offer);
+  const priceText = formatOfferRatePerKg(publicDisplayRate);
   const qtyText = formatOfferQuantity(offer.availableQty, offer.quantityUnit);
   const moqText = formatOfferQuantity(offer.minOrderQty, offer.minOrderUnit);
   const validDisplay = formatValidityDateDisplay(offer.validityDate);
@@ -424,7 +439,7 @@ export function buildOfferSeoMetadata(
         '@type': 'Offer',
         url: canonicalUrl,
         priceCurrency: 'INR',
-        price: Number(offer.sellingRatePerKg.toFixed(2)),
+        price: Number(publicDisplayRate.toFixed(2)),
         priceValidUntil: offer.validityDate,
         availability: 'https://schema.org/InStock',
         eligibleQuantity: {

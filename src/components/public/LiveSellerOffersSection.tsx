@@ -18,6 +18,7 @@ import {
   formatOfferQuantity,
   formatOfferRatePerKg,
   formatValidityDateDisplay,
+  getSellerOfferDisplayRate,
   INDIAN_STATES,
   isOfferPubliclyVisible,
   SellerOfferBase,
@@ -391,7 +392,7 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
                           Selling Rate
                         </div>
                         <div className="font-mono text-2xl font-bold text-[#15803D] tabular-nums mt-0.5">
-                          {formatOfferRatePerKg(offer.sellingRatePerKg)}
+                          {formatOfferRatePerKg(getSellerOfferDisplayRate(offer))}
                         </div>
                       </div>
                       <div className="text-right">

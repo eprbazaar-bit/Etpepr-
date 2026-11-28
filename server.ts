@@ -21,6 +21,15 @@ import {
 } from './server/notificationService.ts';
 import type { NotificationStore } from './server/notificationService.ts';
 import {
+  createHybridMatchingStore,
+  dispatchMatchingNotificationEvent,
+  registerVerifiedRecipient,
+} from './server/matchingNotificationService.ts';
+import type {
+  MatchingNotificationEventType,
+  MatchingNotificationStore,
+} from './server/matchingNotificationService.ts';
+import {
   createFirestoreSeoStore,
   generateAdminSeoSuggestion,
   generateCategoriesSitemapFromSnapshot,
@@ -68,6 +77,7 @@ export interface VerifiedCaller {
 export interface ServerDeps {
   verifyToken?: (authHeader: string | undefined) => Promise<VerifiedCaller>;
   getStore?: () => NotificationStore;
+  getMatchingStore?: () => MatchingNotificationStore;
   getSeoStore?: () => SeoDataStore;
   getOfferStore?: () => OfferReadStore;
   getEmailSender?: () => EmailSender;
@@ -126,6 +136,12 @@ export function createApiApp(deps?: ServerDeps): Express {
     deps?.getStore ||
     (() => {
       return createFirestoreNotificationStore(getAdminDb());
+    });
+
+  const getMatchingStore =
+    deps?.getMatchingStore ||
+    (() => {
+      return createHybridMatchingStore();
     });
 
   const getSender = deps?.getEmailSender || (() => createEmailSender());
@@ -611,6 +627,89 @@ export function createApiApp(deps?: ServerDeps): Express {
           ? 'Firebase Admin SDK lacks Firestore IAM permission on intense-brook-3fs6l. Configure FIREBASE_SERVICE_ACCOUNT_JSON in backend secrets.'
           : msg,
       });
+    }
+  });
+
+  app.post('/api/notifications/register-recipient', async (req: Request, res: Response) => {
+    try {
+      const caller = await verifyToken(req.headers.authorization);
+      const rawAuth = req.headers.authorization || '';
+      const bearerToken = rawAuth.startsWith('Bearer ') ? rawAuth.slice(7).trim() : undefined;
+      const body = (req.body || {}) as { role?: unknown };
+      const role = body.role === 'buyer' || body.role === 'seller' ? body.role : null;
+      if (!role) {
+        res.status(400).json({ ok: false, error: 'role ("buyer" or "seller") is required.' });
+        return;
+      }
+      const matchingStore = getMatchingStore();
+      const result = await registerVerifiedRecipient(matchingStore, {
+        uid: caller.uid,
+        tokenEmail: caller.email,
+        role,
+        bearerToken,
+      });
+      res.status(200).json(result);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to register notification recipient.';
+      const statusCode = (err as Error & { statusCode?: number }).statusCode || 500;
+      res.status(statusCode).json({ ok: false, error: msg });
+    }
+  });
+
+  app.post('/api/notifications/matching-event', async (req: Request, res: Response) => {
+    try {
+      const caller = await verifyToken(req.headers.authorization);
+      const rawAuth = req.headers.authorization || '';
+      const bearerToken = rawAuth.startsWith('Bearer ') ? rawAuth.slice(7).trim() : undefined;
+      const body = (req.body || {}) as {
+        eventType?: unknown;
+        requirementId?: unknown;
+        offerId?: unknown;
+      };
+      const eventType: MatchingNotificationEventType | null =
+        body.eventType === 'requirement_created' ||
+        body.eventType === 'offer_submitted' ||
+        body.eventType === 'rate_countered'
+          ? body.eventType
+          : null;
+      if (!eventType) {
+        res.status(400).json({
+          ok: false,
+          error: 'eventType ("requirement_created", "offer_submitted", or "rate_countered") is required.',
+        });
+        return;
+      }
+      const requirementId =
+        typeof body.requirementId === 'string' && body.requirementId.trim()
+          ? body.requirementId.trim().slice(0, 128)
+          : undefined;
+      const offerId =
+        typeof body.offerId === 'string' && body.offerId.trim()
+          ? body.offerId.trim().slice(0, 128)
+          : undefined;
+
+      const matchingStore = getMatchingStore();
+      const sender = getSender();
+      const summary = await dispatchMatchingNotificationEvent(matchingStore, sender, {
+        eventType,
+        requirementId,
+        offerId,
+        callerUid: caller.uid,
+        callerEmail: caller.email,
+        bearerToken,
+        appBaseUrl: resolveAppBaseUrl(req),
+      });
+
+      res.status(200).json({
+        ok: true,
+        ...summary,
+        provider: sender.getProviderName(),
+        providerConfigured: sender.isConfigured(),
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Matching notification dispatch failed.';
+      const statusCode = (err as Error & { statusCode?: number }).statusCode || 500;
+      res.status(statusCode).json({ ok: false, error: msg });
     }
   });
 

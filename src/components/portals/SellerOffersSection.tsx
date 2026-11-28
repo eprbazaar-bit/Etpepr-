@@ -28,6 +28,7 @@ import {
   formatOfferRatePerKg,
   formatValidityDateDisplay,
   getEffectiveOfferStatus,
+  getSellerOfferBaseRate,
   getTodayIstDateString,
   INDIAN_STATES,
   isOfferExpired,
@@ -37,6 +38,7 @@ import {
   SellerOfferUnit,
   validateSellerOfferInput,
 } from '../../../shared/sellerOffers';
+import { resolveRateBreakdown } from '../../../shared/platformMargin';
 import { formatTime, OfferEnquiryRecord, SellerOfferRecord } from '../../types';
 
 type ManageSubTab = 'active' | 'pending' | 'drafts' | 'expired' | 'deactivated' | 'enquiries';
@@ -224,7 +226,7 @@ export const SellerOffersSection: React.FC<SellerOffersSectionProps> = ({
       categoryType: offer.categoryType,
       availableQty: offer.availableQty,
       quantityUnit: offer.quantityUnit,
-      sellingRatePerKg: offer.sellingRatePerKg,
+      sellingRatePerKg: getSellerOfferBaseRate(offer),
       minOrderQty: offer.minOrderQty,
       minOrderUnit: offer.minOrderUnit,
       state: offer.state,
@@ -816,7 +818,7 @@ export const SellerOffersSection: React.FC<SellerOffersSectionProps> = ({
                     <div>
                       <div className="text-[10px] uppercase tracking-wider text-[#64748B]">Proposed Rate</div>
                       <div className="font-mono text-sm font-bold text-[#15803D] tabular-nums mt-0.5">
-                        {formatOfferRatePerKg(enq.proposedRatePerKg)}
+                        {formatOfferRatePerKg(resolveRateBreakdown(enq, enq.proposedRatePerKg, 'KG').display_rate)}
                       </div>
                     </div>
                     <div className="text-right">
@@ -903,7 +905,7 @@ export const SellerOffersSection: React.FC<SellerOffersSectionProps> = ({
                           {formatOfferQuantity(enq.requestedQty, enq.requestedUnit)}
                         </td>
                         <td className="py-3 px-4 text-right font-mono font-semibold text-[#15803D] tabular-nums whitespace-nowrap">
-                          {formatOfferRatePerKg(enq.proposedRatePerKg)}
+                          {formatOfferRatePerKg(resolveRateBreakdown(enq, enq.proposedRatePerKg, 'KG').display_rate)}
                         </td>
                         <td className="py-3 px-4">
                           <StatusBadge status={enq.status} />
@@ -966,7 +968,7 @@ export const SellerOffersSection: React.FC<SellerOffersSectionProps> = ({
                     <div>
                       <div className="text-[10px] uppercase tracking-wider text-[#64748B]">Selling Rate</div>
                       <div className="font-mono text-lg font-bold text-[#15803D] tabular-nums mt-0.5">
-                        {formatOfferRatePerKg(offer.sellingRatePerKg)}
+                        {formatOfferRatePerKg(getSellerOfferBaseRate(offer))}
                       </div>
                     </div>
                     <div className="text-right">
@@ -1086,7 +1088,7 @@ export const SellerOffersSection: React.FC<SellerOffersSectionProps> = ({
                           </div>
                         </td>
                         <td className="py-3 px-4 text-right font-mono font-bold text-[#15803D] tabular-nums whitespace-nowrap">
-                          {formatOfferRatePerKg(offer.sellingRatePerKg)}
+                          {formatOfferRatePerKg(getSellerOfferBaseRate(offer))}
                         </td>
                         <td className="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap">
                           <div className="font-semibold text-[#0A172A]">
@@ -1401,7 +1403,9 @@ export const SellerOffersSection: React.FC<SellerOffersSectionProps> = ({
               </div>
               <div className="font-mono text-[#334155]">
                 Requested: {formatOfferQuantity(respondingEnquiry.requestedQty, respondingEnquiry.requestedUnit)} @{' '}
-                {formatOfferRatePerKg(respondingEnquiry.proposedRatePerKg)}
+                {formatOfferRatePerKg(
+                  resolveRateBreakdown(respondingEnquiry, respondingEnquiry.proposedRatePerKg, 'KG').display_rate
+                )}
               </div>
               <p className="text-[#475569] pt-1">{respondingEnquiry.message}</p>
             </div>

@@ -56,6 +56,7 @@ import {
   EPRCategory,
   EmailDeliveryLog,
   PublishedEprRate,
+  SellerAccount,
   SellerListing,
   SeoPageRecord,
   formatTime,
@@ -76,6 +77,13 @@ import {
   formatValidityDateDisplay,
   getEffectiveOfferStatus,
 } from '../../../shared/sellerOffers';
+import {
+  APPROVED_EPR_CATEGORIES,
+  formatPortalRate,
+  getSellerApprovedCategoryGroups,
+  isRequirementOpenForMatching,
+  resolveRateBreakdown,
+} from '../../../shared/platformMargin';
 
 export const AdminPortal: React.FC = () => {
   const {
@@ -95,6 +103,7 @@ export const AdminPortal: React.FC = () => {
     requirements,
     listings,
     sellerOffers,
+    requirementOffers,
     matches,
     negotiations,
     orders,
@@ -111,6 +120,7 @@ export const AdminPortal: React.FC = () => {
     navigateToOffer,
     adminApproveRequirement,
     adminVerifyUser,
+    adminUpdateSellerApprovedCategories,
     adminSaveCategory,
     adminToggleCategory,
     adminSavePublishedRate,
@@ -142,6 +152,10 @@ export const AdminPortal: React.FC = () => {
     id: string;
     decision: 'Active' | 'Rejected';
   } | null>(null);
+
+  const [editingSellerCats, setEditingSellerCats] = useState<SellerAccount | null>(null);
+  const [selectedSellerCats, setSelectedSellerCats] = useState<string[]>([]);
+  const [savingSellerCats, setSavingSellerCats] = useState(false);
 
   const [catModalOpen, setCatModalOpen] = useState(false);
   const [editCat, setEditCat] = useState<EPRCategory | null>(null);
@@ -398,13 +412,71 @@ export const AdminPortal: React.FC = () => {
         };
       case 'Listing-wise':
         return {
-          headers: ['Listing ID', 'Seller', 'Category', 'Subcategory', 'FY', 'Listed Qty', 'Remaining Qty', 'Asking Rate', 'Status'],
-          rows: listings.map((l) => [l.id, getSellerName(l.sellerUid), l.categoryName, l.subcategory, l.financialYear, l.listedQty, l.remainingQty, l.askingRate, l.status]),
+          headers: [
+            'Listing ID',
+            'Seller',
+            'Category',
+            'Subcategory',
+            'FY',
+            'Listed Qty',
+            'Remaining Qty',
+            'Unit',
+            'Base Rate',
+            'Platform Margin',
+            'Display Rate',
+            'Status',
+          ],
+          rows: listings.map((l) => {
+            const rb = resolveRateBreakdown(l, l.askingRate, l.unit);
+            return [
+              l.id,
+              getSellerName(l.sellerUid),
+              l.categoryName,
+              l.subcategory,
+              l.financialYear,
+              l.listedQty,
+              l.remainingQty,
+              rb.rate_unit,
+              rb.base_rate,
+              rb.platform_margin,
+              rb.display_rate,
+              l.status,
+            ];
+          }),
         };
       case 'Requirement-wise':
         return {
-          headers: ['Req ID', 'Buyer', 'Category', 'Subcategory', 'FY', 'Required Qty', 'Remaining Qty', 'Max Rate', 'Status'],
-          rows: requirements.map((r) => [r.id, getBuyerName(r.buyerUid), r.categoryName, r.subcategory, r.financialYear, r.requiredQty, r.remainingQty, r.maxBuyingRate, r.status]),
+          headers: [
+            'Req ID',
+            'Buyer',
+            'Category',
+            'Subcategory',
+            'FY',
+            'Required Qty',
+            'Remaining Qty',
+            'Unit',
+            'Base Rate',
+            'Platform Margin',
+            'Display Rate',
+            'Status',
+          ],
+          rows: requirements.map((r) => {
+            const rb = resolveRateBreakdown(r, r.maxBuyingRate, r.unit);
+            return [
+              r.id,
+              getBuyerName(r.buyerUid),
+              r.categoryName,
+              r.subcategory,
+              r.financialYear,
+              r.requiredQty,
+              r.remainingQty,
+              rb.rate_unit,
+              rb.base_rate,
+              rb.platform_margin,
+              rb.display_rate,
+              r.status,
+            ];
+          }),
         };
       case 'Match-wise':
         return {
@@ -490,7 +562,7 @@ export const AdminPortal: React.FC = () => {
             />
             <MetricCard
               label="Active Requirements"
-              value={requirements.filter((r) => r.status === 'Active' || r.status === 'Partially Matched').length}
+              value={requirements.filter((r) => isRequirementOpenForMatching(r.status)).length}
               onClick={() => setAdminTab('requirement-approval')}
             />
             <MetricCard label="Matching Opps" value={matches.length} onClick={() => setAdminTab('matching-engine')} />
@@ -642,41 +714,124 @@ export const AdminPortal: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F1F5F9] text-xs">
-                    {sellers.map((s) => (
-                      <tr key={s.uid} className="hover:bg-[#F8FAFC]">
-                        <td className="py-3 px-4 font-medium text-[#0A172A]">{s.companyName}</td>
-                        <td className="py-3 px-4 font-mono text-[#475569]">
-                          <div>{s.mobile}</div>
-                          <div>{s.email}</div>
-                        </td>
-                        <td className="py-3 px-4 font-mono">{s.gstin}</td>
-                        <td className="py-3 px-4 font-mono">{formatTime(s.createdAt)}</td>
-                        <td className="py-3 px-4">
-                          <StatusBadge status={s.verification} />
-                        </td>
-                        <td className="py-3 px-4 text-right space-x-1 whitespace-nowrap">
-                          <Button
-                            variant="emerald"
-                            size="sm"
-                            onClick={() => void adminVerifyUser('seller', s.uid, 'Verified')}
-                          >
-                            Verify
-                          </Button>
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => void adminVerifyUser('seller', s.uid, 'Action Required')}
-                          >
-                            Flag
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
+                    {sellers.map((s) => {
+                      const approvedCats = getSellerApprovedCategoryGroups(s);
+                      return (
+                        <tr key={s.uid} className="hover:bg-[#F8FAFC]">
+                          <td className="py-3 px-4">
+                            <div className="font-medium text-[#0A172A]">{s.companyName}</div>
+                            <div className="text-[11px] text-[#64748B] mt-0.5">
+                              Approved EPR: {approvedCats.length > 0 ? approvedCats.join(', ') : 'None assigned'}
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 font-mono text-[#475569]">
+                            <div>{s.mobile}</div>
+                            <div>{s.email}</div>
+                          </td>
+                          <td className="py-3 px-4 font-mono">{s.gstin}</td>
+                          <td className="py-3 px-4 font-mono">{formatTime(s.createdAt)}</td>
+                          <td className="py-3 px-4">
+                            <StatusBadge status={s.verification} />
+                          </td>
+                          <td className="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => {
+                                setEditingSellerCats(s);
+                                setSelectedSellerCats(approvedCats);
+                              }}
+                            >
+                              Categories
+                            </Button>
+                            <Button
+                              variant="emerald"
+                              size="sm"
+                              onClick={() => void adminVerifyUser('seller', s.uid, 'Verified')}
+                            >
+                              Verify
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => void adminVerifyUser('seller', s.uid, 'Action Required')}
+                            >
+                              Flag
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
             </div>
           )}
+
+          <Modal
+            open={editingSellerCats !== null}
+            onClose={() => setEditingSellerCats(null)}
+            title={
+              editingSellerCats
+                ? `Approved EPR Categories — ${editingSellerCats.companyName}`
+                : 'Approved EPR Categories'
+            }
+            subtitle="Only OPEN buyer requirements matching these approved categories are visible in this seller's dashboard."
+            maxWidth="max-w-md"
+          >
+            {editingSellerCats && (
+              <form
+                className="space-y-4"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setSavingSellerCats(true);
+                  try {
+                    await adminUpdateSellerApprovedCategories(editingSellerCats.uid, selectedSellerCats);
+                    setEditingSellerCats(null);
+                  } finally {
+                    setSavingSellerCats(false);
+                  }
+                }}
+              >
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {APPROVED_EPR_CATEGORIES.map((cat) => {
+                    const checked = selectedSellerCats.includes(cat);
+                    return (
+                      <label
+                        key={cat}
+                        className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-medium cursor-pointer ${
+                          checked
+                            ? 'bg-[#F0FDF4] border-[#16A36A] text-[#0A172A]'
+                            : 'bg-white border-[#E2E8F0] text-[#475569]'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedSellerCats((prev) => Array.from(new Set([...prev, cat])));
+                            } else {
+                              setSelectedSellerCats((prev) => prev.filter((item) => item !== cat));
+                            }
+                          }}
+                        />
+                        <span>{cat}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <Button type="button" variant="secondary" onClick={() => setEditingSellerCats(null)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" variant="primary" disabled={savingSellerCats}>
+                    {savingSellerCats ? 'Saving...' : 'Save Categories'}
+                  </Button>
+                </div>
+              </form>
+            )}
+          </Modal>
         </div>
       )}
 
@@ -1055,48 +1210,59 @@ export const AdminPortal: React.FC = () => {
                       <th className="py-3 px-4">Seller</th>
                       <th className="py-3 px-4">Category</th>
                       <th className="py-3 px-4 text-right">Qty</th>
-                      <th className="py-3 px-4 text-right">Rate</th>
+                      <th className="py-3 px-4 text-right">Rate (Base / Margin / Display)</th>
                       <th className="py-3 px-4">FY</th>
                       <th className="py-3 px-4">Status</th>
                       <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F1F5F9] text-xs">
-                    {listings.map((l) => (
-                      <tr key={l.id} className="hover:bg-[#F8FAFC]">
-                        <td className="py-3 px-4 font-mono font-semibold">{l.id}</td>
-                        <td className="py-3 px-4">{getSellerName(l.sellerUid)}</td>
-                        <td className="py-3 px-4 font-medium">{l.categoryName}</td>
-                        <td className="py-3 px-4 text-right font-mono tabular-nums">
-                          {l.listedQty} {l.unit}
-                        </td>
-                        <td className="py-3 px-4 text-right font-mono tabular-nums">{formatINR(l.askingRate)}</td>
-                        <td className="py-3 px-4 font-mono">{l.financialYear}</td>
-                        <td className="py-3 px-4">
-                          <StatusBadge status={l.status} />
-                        </td>
-                        <td className="py-3 px-4 text-right space-x-1 whitespace-nowrap">
-                          <Button
-                            variant="emerald"
-                            size="sm"
-                            onClick={() =>
-                              setApprovalConfirm({ kind: 'listing', listing: l, id: l.id, decision: 'Active' })
-                            }
-                          >
-                            Approve
-                          </Button>
-                          <Button
-                            variant="danger"
-                            size="sm"
-                            onClick={() =>
-                              setApprovalConfirm({ kind: 'listing', listing: l, id: l.id, decision: 'Rejected' })
-                            }
-                          >
-                            Reject
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
+                    {listings.map((l) => {
+                      const rb = resolveRateBreakdown(l, l.askingRate, l.unit);
+                      return (
+                        <tr key={l.id} className="hover:bg-[#F8FAFC]">
+                          <td className="py-3 px-4 font-mono font-semibold">{l.id}</td>
+                          <td className="py-3 px-4">{getSellerName(l.sellerUid)}</td>
+                          <td className="py-3 px-4 font-medium">{l.categoryName}</td>
+                          <td className="py-3 px-4 text-right font-mono tabular-nums">
+                            {l.listedQty} {l.unit}
+                          </td>
+                          <td className="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap">
+                            <div className="font-semibold text-[#0A172A]">
+                              Base: {formatPortalRate(rb.base_rate, rb.rate_unit)}
+                            </div>
+                            <div className="text-[11px] text-[#15803D]">
+                              +{formatPortalRate(rb.platform_margin, rb.rate_unit)} → Display:{' '}
+                              {formatPortalRate(rb.display_rate, rb.rate_unit)}
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 font-mono">{l.financialYear}</td>
+                          <td className="py-3 px-4">
+                            <StatusBadge status={l.status} />
+                          </td>
+                          <td className="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+                            <Button
+                              variant="emerald"
+                              size="sm"
+                              onClick={() =>
+                                setApprovalConfirm({ kind: 'listing', listing: l, id: l.id, decision: 'Active' })
+                              }
+                            >
+                              Approve
+                            </Button>
+                            <Button
+                              variant="danger"
+                              size="sm"
+                              onClick={() =>
+                                setApprovalConfirm({ kind: 'listing', listing: l, id: l.id, decision: 'Rejected' })
+                              }
+                            >
+                              Reject
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -1128,7 +1294,7 @@ export const AdminPortal: React.FC = () => {
                         <th className="py-3 px-4">Seller</th>
                         <th className="py-3 px-4">Material &amp; Category</th>
                         <th className="py-3 px-4 text-right">Qty / MOQ</th>
-                        <th className="py-3 px-4 text-right">Rate (₹/KG)</th>
+                        <th className="py-3 px-4 text-right">Rate (Base / Margin / Display)</th>
                         <th className="py-3 px-4">Location / Valid Till</th>
                         <th className="py-3 px-4">Status</th>
                         <th className="py-3 px-4 text-right">Actions</th>
@@ -1137,6 +1303,7 @@ export const AdminPortal: React.FC = () => {
                     <tbody className="divide-y divide-[#F1F5F9] text-xs">
                       {sellerOffers.map((offer) => {
                         const effStatus = getEffectiveOfferStatus(offer);
+                        const rb = resolveRateBreakdown(offer, offer.sellingRatePerKg, 'KG');
                         return (
                           <tr key={offer.id} className="hover:bg-[#F8FAFC]">
                             <td className="py-3 px-4 font-mono font-semibold text-[#10233F] whitespace-nowrap">
@@ -1163,8 +1330,14 @@ export const AdminPortal: React.FC = () => {
                                 MOQ: {formatOfferQuantity(offer.minOrderQty, offer.minOrderUnit)}
                               </div>
                             </td>
-                            <td className="py-3 px-4 text-right font-mono font-bold text-[#15803D] tabular-nums whitespace-nowrap">
-                              {formatOfferRatePerKg(offer.sellingRatePerKg)}
+                            <td className="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap">
+                              <div className="font-semibold text-[#0A172A]">
+                                Base: {formatOfferRatePerKg(rb.base_rate)}
+                              </div>
+                              <div className="text-[11px] text-[#15803D] font-bold">
+                                +{formatPortalRate(rb.platform_margin, rb.rate_unit)} → Display:{' '}
+                                {formatOfferRatePerKg(rb.display_rate)}
+                              </div>
                             </td>
                             <td className="py-3 px-4 whitespace-nowrap">
                               <div>{offer.city}, {offer.state}</div>
@@ -1234,58 +1407,69 @@ export const AdminPortal: React.FC = () => {
                       <th className="py-3 px-4">Buyer</th>
                       <th className="py-3 px-4">Category</th>
                       <th className="py-3 px-4 text-right">Qty</th>
-                      <th className="py-3 px-4 text-right">Target Rate</th>
+                      <th className="py-3 px-4 text-right">Rate (Base / Margin / Display)</th>
                       <th className="py-3 px-4">FY</th>
                       <th className="py-3 px-4">Status</th>
                       <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F1F5F9] text-xs">
-                    {requirements.map((r) => (
-                      <tr key={r.id} className="hover:bg-[#F8FAFC]">
-                        <td className="py-3 px-4 font-mono font-semibold">{r.id}</td>
-                        <td className="py-3 px-4">{getBuyerName(r.buyerUid)}</td>
-                        <td className="py-3 px-4 font-medium">{r.categoryName}</td>
-                        <td className="py-3 px-4 text-right font-mono tabular-nums">
-                          {r.requiredQty} {r.unit}
-                        </td>
-                        <td className="py-3 px-4 text-right font-mono tabular-nums">{formatINR(r.maxBuyingRate)}</td>
-                        <td className="py-3 px-4 font-mono">{r.financialYear}</td>
-                        <td className="py-3 px-4">
-                          <StatusBadge status={r.status} />
-                        </td>
-                        <td className="py-3 px-4 text-right space-x-1 whitespace-nowrap">
-                          <Button
-                            variant="emerald"
-                            size="sm"
-                            onClick={() =>
-                              setApprovalConfirm({
-                                kind: 'requirement',
-                                requirement: r,
-                                id: r.id,
-                                decision: 'Active',
-                              })
-                            }
-                          >
-                            Approve
-                          </Button>
-                          <Button
-                            variant="danger"
-                            size="sm"
-                            onClick={() =>
-                              setApprovalConfirm({
-                                kind: 'requirement',
-                                requirement: r,
-                                id: r.id,
-                                decision: 'Rejected',
-                              })
-                            }
-                          >
-                            Reject
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
+                    {requirements.map((r) => {
+                      const rb = resolveRateBreakdown(r, r.maxBuyingRate, r.unit);
+                      return (
+                        <tr key={r.id} className="hover:bg-[#F8FAFC]">
+                          <td className="py-3 px-4 font-mono font-semibold">{r.id}</td>
+                          <td className="py-3 px-4">{getBuyerName(r.buyerUid)}</td>
+                          <td className="py-3 px-4 font-medium">{r.categoryName}</td>
+                          <td className="py-3 px-4 text-right font-mono tabular-nums">
+                            {r.requiredQty} {r.unit}
+                          </td>
+                          <td className="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap">
+                            <div className="font-semibold text-[#0A172A]">
+                              Base: {formatPortalRate(rb.base_rate, rb.rate_unit)}
+                            </div>
+                            <div className="text-[11px] text-[#15803D]">
+                              +{formatPortalRate(rb.platform_margin, rb.rate_unit)} → Display:{' '}
+                              {formatPortalRate(rb.display_rate, rb.rate_unit)}
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 font-mono">{r.financialYear}</td>
+                          <td className="py-3 px-4">
+                            <StatusBadge status={r.status} />
+                          </td>
+                          <td className="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+                            <Button
+                              variant="emerald"
+                              size="sm"
+                              onClick={() =>
+                                setApprovalConfirm({
+                                  kind: 'requirement',
+                                  requirement: r,
+                                  id: r.id,
+                                  decision: 'Active',
+                                })
+                              }
+                            >
+                              Approve
+                            </Button>
+                            <Button
+                              variant="danger"
+                              size="sm"
+                              onClick={() =>
+                                setApprovalConfirm({
+                                  kind: 'requirement',
+                                  requirement: r,
+                                  id: r.id,
+                                  decision: 'Rejected',
+                                })
+                              }
+                            >
+                              Reject
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -1672,6 +1856,90 @@ export const AdminPortal: React.FC = () => {
                         </td>
                       </tr>
                     ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {requirementOffers.length > 0 && (
+            <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
+              <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between">
+                <h2 className="font-display text-sm font-semibold text-[#0A172A]">
+                  Requirement Offers &amp; Platform Margin Ledger
+                </h2>
+                <span className="font-mono text-[11px] text-[#64748B]">
+                  Admin Margin Breakdown ({requirementOffers.length} offer{requirementOffers.length === 1 ? '' : 's'})
+                </span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      <th className="py-3 px-4">Offer / Req</th>
+                      <th className="py-3 px-4">Buyer / Seller</th>
+                      <th className="py-3 px-4">Category</th>
+                      <th className="py-3 px-4 text-right">Qty</th>
+                      <th className="py-3 px-4 text-right">Base Rate</th>
+                      <th className="py-3 px-4 text-right">Platform Margin</th>
+                      <th className="py-3 px-4 text-right">Display Rate</th>
+                      <th className="py-3 px-4">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F1F5F9] text-xs">
+                    {requirementOffers.map((ro) => {
+                      const rb = resolveRateBreakdown(ro, ro.base_rate, ro.rate_unit || ro.unit);
+                      const hasCounter = typeof ro.counter_base_rate === 'number';
+                      const counterMargin = ro.counter_platform_margin ?? rb.platform_margin;
+                      const counterDisplay =
+                        ro.counter_display_rate ?? (hasCounter ? ro.counter_base_rate! + counterMargin : undefined);
+                      return (
+                        <tr key={ro.id} className="hover:bg-[#F8FAFC] align-top">
+                          <td className="py-3 px-4 font-mono">
+                            <div className="font-semibold text-[#0A172A]">{ro.id}</div>
+                            <div className="text-[11px] text-[#64748B]">{ro.requirementId}</div>
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="font-medium text-[#0A172A]">B: {getBuyerName(ro.buyerUid)}</div>
+                            <div className="text-[11px] text-[#475569]">S: {getSellerName(ro.sellerUid)}</div>
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="font-medium text-[#0A172A]">{ro.categoryName}</div>
+                            <div className="text-[11px] text-[#64748B]">{ro.eprCategoryGroup}</div>
+                          </td>
+                          <td className="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap">
+                            {ro.quantity.toLocaleString('en-IN')} {ro.unit}
+                          </td>
+                          <td className="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap">
+                            <div>{formatPortalRate(rb.base_rate, rb.rate_unit)}</div>
+                            {hasCounter && (
+                              <div className="text-[11px] text-[#D97706]">
+                                Counter: {formatPortalRate(ro.counter_base_rate!, rb.rate_unit)}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 text-right font-mono text-[#15803D] font-semibold tabular-nums whitespace-nowrap">
+                            <div>+{formatPortalRate(rb.platform_margin, rb.rate_unit)}</div>
+                            {hasCounter && (
+                              <div className="text-[11px]">
+                                +{formatPortalRate(counterMargin, rb.rate_unit)}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 text-right font-mono font-bold text-[#0A172A] tabular-nums whitespace-nowrap">
+                            <div>{formatPortalRate(rb.display_rate, rb.rate_unit)}</div>
+                            {hasCounter && counterDisplay !== undefined && (
+                              <div className="text-[11px] text-[#D97706]">
+                                Counter: {formatPortalRate(counterDisplay, rb.rate_unit)}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3 px-4">
+                            <StatusBadge status={ro.status} />
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
