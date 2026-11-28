@@ -20,6 +20,7 @@ let cachedLogoDataUri: string | null | undefined;
 function loadBrandLogoDataUri(): string | null {
   if (cachedLogoDataUri !== undefined) return cachedLogoDataUri;
   const candidates = [
+    path.resolve(__dirname, '../public/assets/aistudio/image_79df0364.png'),
     path.resolve(__dirname, '../public/assets/aistudio/epr_bazaar_logo_squire__84422abf.png'),
     path.resolve(__dirname, '../public/assets/aistudio/epr_bazaar_logo__9ac2c6f9.jpeg'),
   ];
@@ -108,8 +109,8 @@ export function buildOfferOgSvg(
   <text x="86" y="73" text-anchor="middle" font-family="DejaVu Sans" font-size="24" font-weight="700" fill="#FFFFFF">EPR</text>`
   }
 
-  <text x="134" y="61" font-family="DejaVu Sans" font-size="26" font-weight="700" fill="#FFFFFF">ETP – EPR BAZAAR</text>
-  <text x="134" y="88" font-family="DejaVu Sans" font-size="15" font-weight="400" fill="#CBD5E1">India's Verified B2B EPR Credit Trading Marketplace</text>
+  <text x="134" y="61" font-family="DejaVu Sans" font-size="26" font-weight="700" fill="#FFFFFF">EPR Bazaar</text>
+  <text x="134" y="88" font-family="DejaVu Sans" font-size="16" font-weight="400" fill="#CBD5E1">EPR Trading Platform · India's Verified B2B EPR Marketplace</text>
 
   <!-- Right Label -->
   <rect x="900" y="42" width="244" height="44" rx="8" fill="#16A36A" />

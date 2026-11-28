@@ -1,5 +1,5 @@
 export const CANONICAL_ORIGIN = 'https://etp.eprbazaar.com';
-export const DEFAULT_OG_IMAGE_PATH = '/assets/aistudio/epr_bazaar_logo__9ac2c6f9.jpeg';
+export const DEFAULT_OG_IMAGE_PATH = '/assets/aistudio/image_79df0364.png';
 export const DEFAULT_OG_IMAGE_URL = `${CANONICAL_ORIGIN}${DEFAULT_OG_IMAGE_PATH}`;
 export const SITE_BRAND_NAME = 'ETP – EPR Bazaar';
 export const OPERATOR_LEGAL_NAME = 'NYANVI ECOCLEAN PRIVATE LIMITED';

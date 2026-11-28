@@ -19,7 +19,7 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'ETP – EPR Bazaar',
+          name: 'EPR Bazaar | EPR Trading Platform',
           short_name: 'EPR Bazaar',
           description:
             'Private B2B EPR Credit Trading Marketplace for Plastic, E-Waste, Battery, Tyre, and Used Oil credits in India.',

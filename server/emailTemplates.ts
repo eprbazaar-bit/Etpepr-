@@ -58,7 +58,7 @@ export function buildListingEmailContent(payload: EmailTemplatePayload): {
     : `New Selling Offer Available – ${payload.category} | EPR Bazaar`;
 
   const baseUrl = (payload.appBaseUrl || 'https://etp.eprbazaar.com').replace(/\/+$/, '');
-  const logoUrl = `${baseUrl}/assets/aistudio/epr_bazaar_logo__9ac2c6f9.jpeg`;
+  const logoUrl = `${baseUrl}/assets/aistudio/image_79df0364.png`;
   const viewListingUrl = `${baseUrl}/?page=login&listing=${encodeURIComponent(payload.listingId)}&type=${encodeURIComponent(payload.notificationType)}`;
 
   const formattedQty = `${payload.quantity.toLocaleString('en-IN')} ${payload.unit}`;
@@ -86,7 +86,17 @@ export function buildListingEmailContent(payload: EmailTemplatePayload): {
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
                   <td align="left" valign="middle">
-                    <img src="${escapeHtml(logoUrl)}" alt="EPR Bazaar — One Stop for EPR Solutions" style="height:44px;width:auto;display:block;border:0;" />
+                    <table role="presentation" cellspacing="0" cellpadding="0">
+                      <tr>
+                        <td valign="middle" style="padding-right:10px;">
+                          <img src="${escapeHtml(logoUrl)}" alt="EPR Bazaar | EPR Trading Platform" style="height:40px;width:40px;display:block;border:0;border-radius:8px;" />
+                        </td>
+                        <td valign="middle">
+                          <div style="font-size:16px;font-weight:700;color:#0A172A;line-height:1.2;">EPR Bazaar</div>
+                          <div style="font-size:11px;font-weight:500;color:#475569;line-height:1.2;">EPR Trading Platform</div>
+                        </td>
+                      </tr>
+                    </table>
                   </td>
                   <td align="right" valign="middle">
                     <span style="display:inline-block;padding:5px 10px;border-radius:4px;background-color:${badgeBg};color:${badgeText};font-size:11px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;">

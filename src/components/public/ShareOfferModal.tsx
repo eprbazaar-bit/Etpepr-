@@ -88,13 +88,13 @@ export const ShareOfferModal: React.FC<ShareOfferModalProps> = ({
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
                     <img
-                      src="/assets/aistudio/epr_bazaar_logo_squire__84422abf.png"
-                      alt="EPR Bazaar"
-                      className="w-9 h-9 rounded bg-white p-1 object-contain"
+                      src="/assets/aistudio/image_79df0364.png"
+                      alt="EPR Bazaar | EPR Trading Platform"
+                      className="w-9 h-9 rounded-lg object-contain shrink-0"
                     />
                     <div>
-                      <div className="text-xs font-bold tracking-wide text-white">ETP – EPR BAZAAR</div>
-                      <div className="text-[11px] text-[#94A3B8]">Live EPR Seller Offer</div>
+                      <div className="text-xs font-bold tracking-wide text-white">EPR Bazaar</div>
+                      <div className="text-[11px] text-[#94A3B8]">EPR Trading Platform</div>
                     </div>
                   </div>
                   <div className="text-right">

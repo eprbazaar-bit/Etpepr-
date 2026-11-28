@@ -5,25 +5,40 @@ import { PublishedEprRate, ToastMessage } from '../../types';
 export const formatINR = (val: number) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(val);
 
+export const LOGO_ICON_SRC = '/assets/aistudio/image_79df0364.png';
+
 export const LogoMark: React.FC<{ dark?: boolean; onClick?: () => void }> = ({ dark = false, onClick }) => (
   <button
     type="button"
     onClick={onClick}
-    className={`inline-flex items-center text-left whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] rounded-md cursor-pointer ${
-      dark ? 'bg-white px-2.5 py-1 shadow-sm' : ''
-    }`}
-    aria-label="ETP – EPR Bazaar Home"
+    className="inline-flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] rounded-md cursor-pointer group"
+    aria-label="EPR Bazaar | EPR Trading Platform Home"
   >
     <img
-      src="/assets/aistudio/epr_bazaar_logo__9ac2c6f9.jpeg"
-      alt="EPR Bazaar — One Stop for EPR Solutions"
-      className={`${dark ? 'h-8' : 'h-9 sm:h-10'} w-auto object-contain rounded`}
+      src={LOGO_ICON_SRC}
+      alt="EPR Bazaar logo"
+      className={`${dark ? 'h-9 w-9' : 'h-9 w-9 sm:h-10 sm:w-10'} rounded-lg object-contain shrink-0`}
     />
+    <span className="flex flex-col leading-tight">
+      <span
+        className={`font-display text-base sm:text-[17px] font-bold tracking-[-0.015em] ${
+          dark ? 'text-white' : 'text-[#0A172A]'
+        }`}
+      >
+        EPR Bazaar
+      </span>
+      <span
+        className={`text-[10px] sm:text-[11px] font-medium tracking-[0.02em] ${
+          dark ? 'text-[#94A3B8]' : 'text-[#475569]'
+        }`}
+      >
+        EPR Trading Platform
+      </span>
+    </span>
   </button>
 );
 
-export const WEB_LOADER_ICON_SRC =
-  '/assets/aistudio/Screenshot_2026-07-30-10-16-54-282_com.onyx.galaxy.global.note__1__d250a35b.png';
+export const WEB_LOADER_ICON_SRC = LOGO_ICON_SRC;
 
 export const WebLoader: React.FC<{ label?: string; fullScreen?: boolean }> = ({
   label = 'Loading EPR Bazaar...',

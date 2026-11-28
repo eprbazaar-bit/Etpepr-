@@ -379,7 +379,7 @@ export function buildOfferSeoMetadata(
       robots: 'noindex, nofollow',
       ogTitle: fallbackTitle,
       ogDescription: fallbackDesc,
-      ogImage: `${origin.replace(/\/+$/, '')}/assets/aistudio/epr_bazaar_logo__9ac2c6f9.jpeg`,
+      ogImage: `${origin.replace(/\/+$/, '')}/assets/aistudio/image_79df0364.png`,
       ogImageWidth: 1200,
       ogImageHeight: 630,
       ogType: 'website',
@@ -387,7 +387,7 @@ export function buildOfferSeoMetadata(
       twitterCard: 'summary_large_image',
       twitterTitle: fallbackTitle,
       twitterDescription: fallbackDesc,
-      twitterImage: `${origin.replace(/\/+$/, '')}/assets/aistudio/epr_bazaar_logo__9ac2c6f9.jpeg`,
+      twitterImage: `${origin.replace(/\/+$/, '')}/assets/aistudio/image_79df0364.png`,
       structuredData: [],
     };
   }

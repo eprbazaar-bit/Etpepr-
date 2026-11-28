@@ -67,9 +67,9 @@ const InstallGuideModal: React.FC<InstallGuideModalProps> = ({
         <div className="flex items-start justify-between gap-4 px-5 py-4 bg-[#10233F] text-white">
           <div className="flex items-center gap-3">
             <img
-              src="/pwa-192x192.png"
+              src="/assets/aistudio/image_79df0364.png"
               alt="EPR Bazaar App Icon"
-              className="w-11 h-11 rounded-lg bg-white p-1 object-contain shrink-0 shadow-sm"
+              className="w-11 h-11 rounded-lg object-contain shrink-0 shadow-sm"
             />
             <div>
               <h3 id="install-app-modal-title" className="font-display text-base font-semibold text-white">

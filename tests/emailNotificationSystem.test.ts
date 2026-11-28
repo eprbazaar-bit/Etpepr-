@@ -364,7 +364,7 @@ describe('Two-Way Category-Based Buyer & Seller Email Notification System', () =
         assert.match(msg.decodedBody, /New Delhi, Delhi/);
         assert.match(msg.decodedBody, /REQ-5001/);
         assert.match(msg.decodedBody, /https:\/\/etp\.eprbazaar\.com\/\?page=login&listing=REQ-5001/);
-        assert.match(msg.decodedBody, /epr_bazaar_logo__9ac2c6f9\.jpeg/);
+        assert.match(msg.decodedBody, /image_79df0364\.png/);
         // Must NEVER expose buyer email or company name
         assert.equal(msg.decodedBody.includes('buyer.delhi@example.com'), false);
         assert.equal(msg.decodedBody.includes('Secret Buyer Corp'), false);
