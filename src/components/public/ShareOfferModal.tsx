@@ -39,6 +39,22 @@ export const ShareOfferModal: React.FC<ShareOfferModalProps> = ({
       : undefined;
   const localOgImageSrc = buildOfferOgImageUrl(offer.id, previewOrigin);
 
+  const canNativeShare =
+    typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
+  const handleNativeShare = async () => {
+    if (!canNativeShare) return;
+    try {
+      await navigator.share({
+        title: `${offer.materialName} — ${formatOfferRatePerKg(offer.sellingRatePerKg)} | EPR Bazaar`,
+        text: `${offer.materialName} (${offer.categoryName} · ${offer.categoryType}) at ${formatOfferRatePerKg(offer.sellingRatePerKg)} · Available: ${formatOfferQuantity(offer.availableQty, offer.quantityUnit)} · ${offer.city}, ${offer.state}`,
+        url: links.offerUrl,
+      });
+    } catch {
+      // Ignore user cancellation
+    }
+  };
+
   const handleCopyLink = async () => {
     try {
       if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
@@ -151,16 +167,22 @@ export const ShareOfferModal: React.FC<ShareOfferModalProps> = ({
         </div>
 
         {/* Share Platform Buttons */}
-        <div>
-          <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B] mb-2.5">
+        <div className="space-y-2.5">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
             Share Directly On
           </div>
+          {canNativeShare && (
+            <Button variant="primary" className="w-full sm:hidden" onClick={handleNativeShare}>
+              <Share2 className="w-4 h-4" />
+              Share via Device Apps
+            </Button>
+          )}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <a
               href={links.whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 h-10 px-3 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-semibold transition-colors"
+              className="flex items-center justify-center gap-2 h-11 sm:h-10 px-3 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-semibold transition-colors"
             >
               <Share2 className="w-3.5 h-3.5 shrink-0" />
               WhatsApp
@@ -170,7 +192,7 @@ export const ShareOfferModal: React.FC<ShareOfferModalProps> = ({
               href={links.facebookUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 h-10 px-3 rounded-lg bg-[#1877F2] hover:bg-[#1565C0] text-white text-xs font-semibold transition-colors"
+              className="flex items-center justify-center gap-2 h-11 sm:h-10 px-3 rounded-lg bg-[#1877F2] hover:bg-[#1565C0] text-white text-xs font-semibold transition-colors"
             >
               <Share2 className="w-3.5 h-3.5 shrink-0" />
               Facebook
@@ -180,7 +202,7 @@ export const ShareOfferModal: React.FC<ShareOfferModalProps> = ({
               href={links.linkedinUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 h-10 px-3 rounded-lg bg-[#0A66C2] hover:bg-[#084D93] text-white text-xs font-semibold transition-colors"
+              className="flex items-center justify-center gap-2 h-11 sm:h-10 px-3 rounded-lg bg-[#0A66C2] hover:bg-[#084D93] text-white text-xs font-semibold transition-colors"
             >
               <Share2 className="w-3.5 h-3.5 shrink-0" />
               LinkedIn
@@ -190,7 +212,7 @@ export const ShareOfferModal: React.FC<ShareOfferModalProps> = ({
               href={links.telegramUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 h-10 px-3 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-semibold transition-colors"
+              className="flex items-center justify-center gap-2 h-11 sm:h-10 px-3 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-semibold transition-colors"
             >
               <Share2 className="w-3.5 h-3.5 shrink-0" />
               Telegram

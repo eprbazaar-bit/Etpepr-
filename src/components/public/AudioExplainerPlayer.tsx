@@ -181,7 +181,7 @@ export const AudioExplainerPlayer: React.FC<AudioExplainerPlayerProps> = ({
                       type="button"
                       disabled={!available && publishedTracks.length > 0}
                       onClick={() => handleLanguageChange(option.id)}
-                      className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                      className={`min-h-[38px] sm:min-h-0 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                         selected
                           ? 'bg-[#0A172A] text-white'
                           : 'text-[#334155] hover:bg-[#F1F5F9]'
@@ -237,7 +237,7 @@ export const AudioExplainerPlayer: React.FC<AudioExplainerPlayerProps> = ({
                       type="button"
                       onClick={handlePlay}
                       aria-label="Play audio explanation"
-                      className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-[#16A36A] hover:bg-[#15803D] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                      className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 h-11 sm:h-10 px-4 rounded-lg bg-[#16A36A] hover:bg-[#15803D] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
                     >
                       {isBuffering ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -251,7 +251,7 @@ export const AudioExplainerPlayer: React.FC<AudioExplainerPlayerProps> = ({
                       type="button"
                       onClick={handlePause}
                       aria-label="Pause audio explanation"
-                      className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-[#0A172A] hover:bg-[#1E293B] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                      className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 h-11 sm:h-10 px-4 rounded-lg bg-[#0A172A] hover:bg-[#1E293B] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
                     >
                       <Pause className="w-4 h-4 fill-current" />
                       <span>Pause</span>
@@ -263,7 +263,7 @@ export const AudioExplainerPlayer: React.FC<AudioExplainerPlayerProps> = ({
                     onClick={handleStop}
                     disabled={!isPlaying && currentTime === 0}
                     aria-label="Stop audio explanation"
-                    className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#334155] text-xs font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                    className="inline-flex items-center justify-center gap-1.5 h-11 sm:h-10 px-4 sm:px-3.5 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#334155] text-xs font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                   >
                     <Square className="w-3.5 h-3.5 fill-current" />
                     <span>Stop</span>
@@ -272,7 +272,7 @@ export const AudioExplainerPlayer: React.FC<AudioExplainerPlayerProps> = ({
 
                 {/* Progress Bar & Time Readout */}
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <div className="flex items-center justify-between gap-2 mb-1">
                     <span className="text-xs font-medium text-[#0A172A] truncate">
                       {activeTrack.title}
                     </span>
@@ -280,7 +280,7 @@ export const AudioExplainerPlayer: React.FC<AudioExplainerPlayerProps> = ({
                       {formatAudioDuration(currentTime)} / {formatAudioDuration(effectiveDuration)}
                     </span>
                   </div>
-                  <div className="relative flex items-center h-5">
+                  <div className="relative flex items-center h-9 sm:h-5">
                     <div className="w-full h-2 rounded-full bg-[#E2E8F0] overflow-hidden">
                       <div
                         className="h-full bg-[#16A36A] transition-[width] duration-150"

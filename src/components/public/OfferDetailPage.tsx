@@ -198,13 +198,13 @@ export const OfferDetailPage: React.FC = () => {
     role === 'buyer' ? offerEnquiries.filter((e) => e.offerId === offer.id) : [];
 
   return (
-    <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
+    <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24 sm:py-10 lg:pb-12 space-y-5 sm:space-y-6">
       {/* Top Breadcrumb & Navigation Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => navigatePublic('home')}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#10233F] hover:text-[#16A36A] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 min-h-[36px] text-xs font-semibold text-[#10233F] hover:text-[#16A36A] transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Back to Live EPR Seller Offers
@@ -238,19 +238,19 @@ export const OfferDetailPage: React.FC = () => {
       {/* Main Offer Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left 7 Columns: Complete Offer Details */}
-        <div className="lg:col-span-7 space-y-6">
-          <div className="bg-white border border-[#E2E8F0] rounded-lg p-6 sm:p-7 shadow-[0_1px_2px_0_rgba(16,35,63,0.04)] space-y-6">
+        <div className="lg:col-span-7 space-y-5 sm:space-y-6">
+          <div className="bg-white border border-[#E2E8F0] rounded-xl sm:rounded-lg p-4 sm:p-6 lg:p-7 shadow-[0_1px_2px_0_rgba(16,35,63,0.04)] space-y-5 sm:space-y-6">
             {/* Title & Header */}
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E2E8F0] pb-5">
-              <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2 text-xs text-[#64748B]">
+            <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4 border-b border-[#E2E8F0] pb-4 sm:pb-5">
+              <div className="space-y-1.5 min-w-0">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#64748B]">
                   <span className="font-mono font-semibold text-[#10233F]">{offer.id}</span>
                   <span aria-hidden="true">·</span>
                   <span>{offer.categoryName}</span>
                   <span aria-hidden="true">·</span>
                   <span>{offer.categoryType}</span>
                 </div>
-                <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0A172A] leading-tight">
+                <h1 className="font-display text-xl sm:text-3xl font-bold text-[#0A172A] leading-tight">
                   {offer.materialName}
                 </h1>
               </div>
@@ -258,8 +258,8 @@ export const OfferDetailPage: React.FC = () => {
             </div>
 
             {/* Key Commercial Metrics Strip */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="bg-[#F0FDF4] border border-[#BBF7D0] rounded-lg p-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+              <div className="col-span-2 sm:col-span-1 bg-[#F0FDF4] border border-[#BBF7D0] rounded-lg p-3.5 sm:p-4">
                 <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#15803D]">
                   Offered Selling Rate
                 </div>
@@ -269,21 +269,21 @@ export const OfferDetailPage: React.FC = () => {
                 <div className="text-[11px] text-[#166534] mt-1">Excl. applicable GST</div>
               </div>
 
-              <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4">
-                <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-                  Available Quantity
+              <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3.5 sm:p-4">
+                <div className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
+                  Available Qty
                 </div>
-                <div className="font-mono text-2xl font-bold text-[#0A172A] tabular-nums mt-1">
+                <div className="font-mono text-lg sm:text-2xl font-bold text-[#0A172A] tabular-nums mt-1">
                   {formatOfferQuantity(offer.availableQty, offer.quantityUnit)}
                 </div>
-                <div className="text-[11px] text-[#64748B] mt-1">Ready for allocation</div>
+                <div className="text-[11px] text-[#64748B] mt-1">Ready to allocate</div>
               </div>
 
-              <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4">
-                <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-                  Minimum Order Qty
+              <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3.5 sm:p-4">
+                <div className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
+                  Min Order Qty
                 </div>
-                <div className="font-mono text-2xl font-bold text-[#0A172A] tabular-nums mt-1">
+                <div className="font-mono text-lg sm:text-2xl font-bold text-[#0A172A] tabular-nums mt-1">
                   {formatOfferQuantity(offer.minOrderQty, offer.minOrderUnit)}
                 </div>
                 <div className="text-[11px] text-[#64748B] mt-1">Per buyer enquiry</div>
@@ -291,11 +291,12 @@ export const OfferDetailPage: React.FC = () => {
             </div>
 
             {/* Primary Action Buttons */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
               {publiclyActive && (
                 <>
                   <Button
                     variant="emerald"
+                    className="w-full sm:w-auto"
                     onClick={() => {
                       if (role === 'public') {
                         startBuyerAuthForOffer(offer.id);
@@ -309,6 +310,7 @@ export const OfferDetailPage: React.FC = () => {
                   </Button>
                   <Button
                     variant="primary"
+                    className="w-full sm:w-auto"
                     onClick={() => {
                       if (role === 'public') {
                         startBuyerAuthForOffer(offer.id);
@@ -322,7 +324,11 @@ export const OfferDetailPage: React.FC = () => {
                   </Button>
                 </>
               )}
-              <Button variant="secondary" onClick={() => setShareOpen(true)}>
+              <Button
+                variant="secondary"
+                className={publiclyActive ? 'col-span-2 sm:col-span-1 w-full sm:w-auto' : 'col-span-2 sm:w-auto'}
+                onClick={() => setShareOpen(true)}
+              >
                 <Share2 className="w-4 h-4" />
                 Share Offer
               </Button>
@@ -647,6 +653,36 @@ export const OfferDetailPage: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Mobile Sticky Bottom Action Bar (Thumb Zone) */}
+      {publiclyActive && (
+        <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E2E8F0] px-4 py-2.5 pb-safe shadow-[0_-4px_16px_rgba(10,23,42,0.08)]">
+          <div className="flex items-center gap-2.5">
+            <Button
+              variant="emerald"
+              className="flex-1"
+              onClick={() => {
+                if (role === 'public') {
+                  startBuyerAuthForOffer(offer.id);
+                } else {
+                  scrollToEnquiryPanel();
+                }
+              }}
+            >
+              <Send className="w-4 h-4" />
+              {role === 'public' ? 'Contact Seller / Enquire' : 'Send Enquiry'}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => setShareOpen(true)}
+              aria-label="Share this offer"
+            >
+              <Share2 className="w-4 h-4" />
+              Share
+            </Button>
+          </div>
+        </div>
+      )}
 
       <ShareOfferModal
         offer={shareOpen ? offerBase : null}

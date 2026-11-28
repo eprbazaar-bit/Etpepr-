@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { X, CheckCircle2, AlertTriangle, Info, AlertCircle, Download, Inbox, WifiOff, ArrowUpRight, ArrowDownRight, Minus } from 'lucide-react';
 import { PublishedEprRate, ToastMessage } from '../../types';
 
@@ -193,8 +193,11 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const base =
-    'inline-flex items-center justify-center gap-2 font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A]';
-  const sizes = size === 'sm' ? 'h-8 px-3 text-xs' : 'h-10 px-4 text-sm';
+    'inline-flex items-center justify-center gap-2 font-semibold rounded-lg transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A]';
+  const sizes =
+    size === 'sm'
+      ? 'min-h-[38px] sm:min-h-0 sm:h-8 px-3 text-xs'
+      : 'min-h-[44px] sm:min-h-0 sm:h-10 px-4 text-sm';
   const variants = {
     primary: 'bg-[#10233F] text-white hover:bg-[#0A172A] border border-transparent',
     emerald: 'bg-[#16A36A] text-white hover:bg-[#15803D] border border-transparent',
@@ -262,25 +265,45 @@ export const Modal: React.FC<{
   maxWidth?: string;
   children: React.ReactNode;
 }> = ({ open, onClose, title, subtitle, maxWidth = 'max-w-xl', children }) => {
+  useEffect(() => {
+    if (!open) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [open, onClose]);
+
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A172A]/50 backdrop-blur-[2px]">
-      <div className={`w-full ${maxWidth} bg-white border border-[#E2E8F0] rounded-lg shadow-xl overflow-hidden max-h-[90vh] flex flex-col`}>
-        <div className="flex items-start justify-between px-5 py-4 border-b border-[#E2E8F0]">
-          <div>
-            <h3 className="font-display text-base font-semibold text-[#0A172A]">{title}</h3>
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#0A172A]/50 backdrop-blur-[2px]"
+      role="dialog"
+      aria-modal="true"
+      onClick={onClose}
+    >
+      <div
+        className={`w-full ${maxWidth} bg-white border-t sm:border border-[#E2E8F0] rounded-t-2xl sm:rounded-lg shadow-xl overflow-hidden max-h-[92dvh] sm:max-h-[90vh] flex flex-col pb-safe`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="sm:hidden pt-2.5 pb-1 flex justify-center shrink-0" aria-hidden="true">
+          <div className="w-10 h-1 rounded-full bg-[#CBD5E1]" />
+        </div>
+        <div className="flex items-start justify-between gap-3 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-[#E2E8F0] shrink-0">
+          <div className="min-w-0">
+            <h3 className="font-display text-base font-semibold text-[#0A172A] leading-snug">{title}</h3>
             {subtitle && <p className="text-xs text-[#64748B] mt-0.5">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="p-1.5 rounded-md text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0A172A]"
+            className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 -mr-2 -mt-1 sm:m-0 flex items-center justify-center sm:p-1.5 rounded-md text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0A172A] shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
-        <div className="p-5 overflow-y-auto">{children}</div>
+        <div className="p-4 sm:p-5 overflow-y-auto overscroll-contain">{children}</div>
       </div>
     </div>
   );
@@ -355,7 +378,7 @@ export const ToastContainer: React.FC<{ toasts: ToastMessage[]; onDismiss: (id: 
 }) => {
   if (toasts.length === 0) return null;
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none">
+    <div className="fixed bottom-20 sm:bottom-4 inset-x-3 sm:inset-x-auto sm:right-4 z-50 flex flex-col gap-2 sm:max-w-sm sm:w-full pointer-events-none">
       {toasts.map((t) => {
         const icon =
           t.type === 'success' ? (

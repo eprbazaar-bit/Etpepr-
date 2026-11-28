@@ -50,6 +50,7 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
   const [page, setPage] = useState(1);
   const [shareOffer, setShareOffer] = useState<SellerOfferBase | null>(null);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const activeValidOffers = useMemo(
     () => offers.map(toSellerOfferBase).filter((o) => isOfferPubliclyVisible(o)),
@@ -91,15 +92,16 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
   const safePage = Math.min(page, totalPages);
   const paginatedOffers = filteredOffers.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
-  const hasActiveFilters = Boolean(
-    search.trim() ||
-      categoryFilter !== 'ALL' ||
-      materialFilter !== 'ALL' ||
-      stateFilter !== 'ALL' ||
-      minPrice.trim() ||
-      maxPrice.trim() ||
-      minQtyKg.trim()
-  );
+  const activeFilterCount = [
+    categoryFilter !== 'ALL',
+    materialFilter !== 'ALL',
+    stateFilter !== 'ALL',
+    Boolean(minPrice.trim()),
+    Boolean(maxPrice.trim()),
+    Boolean(minQtyKg.trim()),
+  ].filter(Boolean).length;
+
+  const hasActiveFilters = Boolean(search.trim() || activeFilterCount > 0);
 
   const resetFilters = () => {
     setSearch('');
@@ -118,9 +120,9 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
       className="bg-[#F4F7FB] border-b border-[#E2E8F0]"
       aria-labelledby="live-seller-offers-heading"
     >
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-6">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-5 sm:space-y-6">
         {/* Section Header */}
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end justify-between gap-4">
           <div>
             <div className="text-xs font-semibold uppercase tracking-[0.06em] text-[#16A36A]">
               Direct Verified Recycler Supply
@@ -136,7 +138,7 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
               full details, direct buyer enquiry, or social sharing.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center justify-between sm:justify-end gap-3">
             <span className="font-mono text-xs text-[#475569] tabular-nums">
               {filteredOffers.length} active {filteredOffers.length === 1 ? 'offer' : 'offers'}
             </span>
@@ -147,9 +149,43 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
         </div>
 
         {/* Search & Filter Toolbar */}
-        <div className="bg-white border border-[#E2E8F0] rounded-lg p-4 space-y-3 shadow-[0_1px_2px_0_rgba(16,35,63,0.04)]">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
-            <div className="relative lg:col-span-4">
+        <div className="bg-white border border-[#E2E8F0] rounded-xl sm:rounded-lg p-3.5 sm:p-4 space-y-3 shadow-[0_1px_2px_0_rgba(16,35,63,0.04)]">
+          {/* Mobile Search + Compact Filter Toggle Row */}
+          <div className="flex items-center gap-2 sm:hidden">
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-3.5" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search material, city, ID..."
+                className="w-full h-11 pl-9 pr-3 text-sm border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#10233F]"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen((v) => !v)}
+              aria-expanded={mobileFiltersOpen}
+              className={`h-11 px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors ${
+                mobileFiltersOpen || activeFilterCount > 0
+                  ? 'bg-[#10233F] text-white border-[#10233F]'
+                  : 'bg-white text-[#10233F] border-[#CBD5E1]'
+              }`}
+            >
+              <SlidersHorizontal className="w-4 h-4" />
+              <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
+            </button>
+          </div>
+
+          <div
+            className={`${
+              mobileFiltersOpen ? 'grid' : 'hidden'
+            } sm:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3`}
+          >
+            <div className="hidden sm:block relative lg:col-span-4">
               <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-3" />
               <input
                 type="text"
@@ -170,7 +206,7 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
                 setPage(1);
               }}
               aria-label="Filter by EPR Category"
-              className="h-10 px-3 text-sm border border-[#CBD5E1] rounded-lg bg-white lg:col-span-2"
+              className="h-11 sm:h-10 px-3 text-sm border border-[#CBD5E1] rounded-lg bg-white lg:col-span-2"
             >
               <option value="ALL">All Categories</option>
               {categories.map((c) => (
@@ -187,7 +223,7 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
                 setPage(1);
               }}
               aria-label="Filter by Material"
-              className="h-10 px-3 text-sm border border-[#CBD5E1] rounded-lg bg-white lg:col-span-2"
+              className="h-11 sm:h-10 px-3 text-sm border border-[#CBD5E1] rounded-lg bg-white lg:col-span-2"
             >
               <option value="ALL">All Materials</option>
               {distinctMaterials.map((mat) => (
@@ -204,7 +240,7 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
                 setPage(1);
               }}
               aria-label="Filter by State"
-              className="h-10 px-3 text-sm border border-[#CBD5E1] rounded-lg bg-white lg:col-span-2"
+              className="h-11 sm:h-10 px-3 text-sm border border-[#CBD5E1] rounded-lg bg-white lg:col-span-2"
             >
               <option value="ALL">All States</option>
               {availableStates.map((st) => (
@@ -226,7 +262,7 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
             </div>
           </div>
 
-          {showAdvancedFilters && (
+          {(showAdvancedFilters || mobileFiltersOpen) && (
             <div className="pt-3 border-t border-[#F1F5F9] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
               <div>
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#64748B] mb-1">
@@ -402,7 +438,7 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
                     <Button
                       variant="primary"
                       size="sm"
-                      className="flex-1"
+                      className="flex-1 min-h-[42px] sm:min-h-0"
                       onClick={() => onViewOffer(offer.id)}
                     >
                       View Details
@@ -411,6 +447,7 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
                     <Button
                       variant="secondary"
                       size="sm"
+                      className="min-h-[42px] sm:min-h-0"
                       onClick={() => setShareOffer(offer)}
                       aria-label={`Share offer ${offer.materialName}`}
                     >
@@ -424,29 +461,31 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
 
             {/* Pagination */}
             {totalPages > 1 && (
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
                 <div className="text-xs text-[#64748B] font-mono tabular-nums">
                   Showing {(safePage - 1) * PAGE_SIZE + 1}–
                   {Math.min(safePage * PAGE_SIZE, filteredOffers.length)} of {filteredOffers.length} offers
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
                   <Button
                     variant="secondary"
                     size="sm"
                     disabled={safePage <= 1}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="flex-1 sm:flex-initial"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
                     Previous
                   </Button>
-                  <span className="px-2.5 font-mono text-xs font-semibold text-[#0A172A] tabular-nums">
-                    Page {safePage} of {totalPages}
+                  <span className="px-2.5 font-mono text-xs font-semibold text-[#0A172A] tabular-nums whitespace-nowrap">
+                    {safePage} / {totalPages}
                   </span>
                   <Button
                     variant="secondary"
                     size="sm"
                     disabled={safePage >= totalPages}
                     onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    className="flex-1 sm:flex-initial"
                   >
                     Next
                     <ChevronRight className="w-3.5 h-3.5" />

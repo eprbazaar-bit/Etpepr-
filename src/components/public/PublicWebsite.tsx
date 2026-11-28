@@ -206,13 +206,15 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F4F7FB]">
-      {/* Header with Admin-Published EPR Rate Ticker & 3-Zone Top Bar */}
-      <header className="sticky top-0 z-40 bg-white border-b border-[#E2E8F0]">
-        <EprRateTickerBar
-          rates={publishedRates}
-          onRateClick={(rate) => navigatePublic('category-details', rate.categoryId)}
-        />
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-8">
+      {/* Admin-Published EPR Rate Ticker (scrolls naturally on mobile so sticky chrome stays compact) */}
+      <EprRateTickerBar
+        rates={publishedRates}
+        onRateClick={(rate) => navigatePublic('category-details', rate.categoryId)}
+      />
+
+      {/* Sticky 3-Zone Top Bar */}
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0]">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-3 lg:gap-8">
           <LogoMark onClick={() => navigatePublic('home')} />
 
           <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-[#475569]">
@@ -246,8 +248,9 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="lg:hidden p-2 rounded-lg border border-[#E2E8F0] text-[#0A172A]"
+              className="lg:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg border border-[#E2E8F0] text-[#0A172A] active:bg-[#F1F5F9] cursor-pointer"
               aria-label="Toggle menu"
+              aria-expanded={mobileMenuOpen}
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -255,7 +258,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
         </div>
 
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-[#E2E8F0] bg-white px-4 py-4 space-y-2">
+          <div className="lg:hidden border-t border-[#E2E8F0] bg-white px-4 py-3 space-y-1 max-h-[calc(100dvh-3.75rem)] overflow-y-auto overscroll-contain shadow-lg">
             {navItems.map((item) => (
               <button
                 key={item.page}
@@ -264,12 +267,17 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                   navigatePublic(item.page);
                   setMobileMenuOpen(false);
                 }}
-                className="block w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-[#0A172A] hover:bg-[#F4F7FB]"
+                className={`w-full min-h-[44px] flex items-center justify-between text-left px-3 py-2.5 rounded-lg text-sm transition-colors cursor-pointer ${
+                  publicPage === item.page
+                    ? 'bg-[#F4F7FB] text-[#0A172A] font-semibold'
+                    : 'font-medium text-[#334155] hover:bg-[#F8FAFC]'
+                }`}
               >
-                {item.label}
+                <span>{item.label}</span>
+                <ChevronRight className="w-4 h-4 text-[#94A3B8]" />
               </button>
             ))}
-            <div className="pt-2 border-t border-[#E2E8F0] space-y-2">
+            <div className="pt-3 mt-2 border-t border-[#E2E8F0] space-y-2.5 pb-1">
               <PWAInstallButton variant="mobile-menu" />
               {role !== 'public' ? (
                 <Button
@@ -316,56 +324,60 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
           <>
             {/* Hero Section */}
             <section className="bg-white border-b border-[#E2E8F0]">
-              <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
+              <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-stretch">
                   <div className="lg:col-span-6 flex flex-col justify-center">
-                    <div className="text-xs font-semibold uppercase tracking-[0.08em] text-[#16A36A] mb-3">
+                    <div className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.08em] text-[#16A36A] mb-2.5 sm:mb-3">
                       Managed B2B EPR Credit Exchange · India
                     </div>
-                    <h1 className="font-display text-3xl sm:text-4xl lg:text-[44px] font-bold text-[#0A172A] leading-[1.12] tracking-[-0.02em] text-balance">
+                    <h1 className="font-display text-[28px] sm:text-4xl lg:text-[44px] font-bold text-[#0A172A] leading-[1.12] tracking-[-0.02em] text-balance">
                       India&apos;s EPR Credit Trading Marketplace
                     </h1>
-                    <p className="mt-4 text-base text-[#475569] leading-relaxed max-w-xl">
+                    <p className="mt-3.5 sm:mt-4 text-sm sm:text-base text-[#475569] leading-relaxed max-w-xl">
                       Connect with EPR Credit Buyers and Sellers. Submit Your Quantity and Expected Rate. Let EPR Bazaar
                       Manage the Negotiations.
                     </p>
 
-                    <div className="mt-7 flex flex-wrap items-center gap-3">
-                      <Button variant="primary" onClick={() => navigatePublic('buy-credits')}>
+                    <div className="mt-6 sm:mt-7 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3">
+                      <Button variant="primary" onClick={() => navigatePublic('buy-credits')} className="w-full sm:w-auto">
                         Buy EPR Credits
                         <ArrowRight className="w-4 h-4" />
                       </Button>
-                      <Button variant="emerald" onClick={() => navigatePublic('sell-credits')}>
+                      <Button variant="emerald" onClick={() => navigatePublic('sell-credits')} className="w-full sm:w-auto">
                         Sell EPR Credits
                       </Button>
-                      <Button variant="secondary" onClick={() => navigatePublic('marketplace')}>
+                      <Button
+                        variant="secondary"
+                        onClick={() => navigatePublic('marketplace')}
+                        className="col-span-2 sm:col-span-1 w-full sm:w-auto"
+                      >
                         Explore Marketplace
                       </Button>
                     </div>
 
-                    <div className="mt-8 pt-6 border-t border-[#E2E8F0] grid grid-cols-3 gap-4 max-w-lg">
+                    <div className="mt-6 sm:mt-8 pt-5 sm:pt-6 border-t border-[#E2E8F0] grid grid-cols-3 gap-3 sm:gap-4 max-w-lg">
                       <div>
-                        <div className="font-mono text-lg font-bold text-[#0A172A] tabular-nums">
+                        <div className="font-mono text-sm sm:text-lg font-bold text-[#0A172A] tabular-nums">
                           {categories.length} Categories
                         </div>
-                        <div className="text-xs text-[#64748B]">Active EPR credit classes</div>
+                        <div className="text-[11px] sm:text-xs text-[#64748B] leading-snug mt-0.5">Active EPR credit classes</div>
                       </div>
                       <div>
-                        <div className="font-mono text-lg font-bold text-[#16A36A] tabular-nums">100% Managed</div>
-                        <div className="text-xs text-[#64748B]">Confidential facilitator desk</div>
+                        <div className="font-mono text-sm sm:text-lg font-bold text-[#16A36A] tabular-nums">100% Managed</div>
+                        <div className="text-[11px] sm:text-xs text-[#64748B] leading-snug mt-0.5">Confidential facilitator desk</div>
                       </div>
                       <div>
-                        <div className="font-mono text-lg font-bold text-[#0A172A] tabular-nums">Zero Direct</div>
-                        <div className="text-xs text-[#64748B]">Counterparty privacy protected</div>
+                        <div className="font-mono text-sm sm:text-lg font-bold text-[#0A172A] tabular-nums">Zero Direct</div>
+                        <div className="text-[11px] sm:text-xs text-[#64748B] leading-snug mt-0.5">Counterparty privacy protected</div>
                       </div>
                     </div>
 
-                    <div className="mt-5 pt-4 border-t border-[#F1F5F9] flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#334155]">
+                    <div className="mt-5 pt-4 border-t border-[#F1F5F9] flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-[#334155]">
                       <span className="inline-flex items-center gap-1.5 font-semibold text-[#15803D]">
                         <ShieldCheck className="w-4 h-4 shrink-0" />
                         CPCB Compliance Status: Aligned with Current EPR Guidelines
                       </span>
-                      <span aria-hidden="true" className="text-[#CBD5E1]">
+                      <span aria-hidden="true" className="text-[#CBD5E1] hidden sm:inline">
                         ·
                       </span>
                       <a
@@ -379,8 +391,8 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
 
                   {/* Official Published EPR Reference Rates Snapshot */}
                   <div className="lg:col-span-6">
-                    <div className="h-full bg-[#0A172A] text-white rounded-lg border border-[#1E3A8A]/40 p-5 sm:p-6 flex flex-col justify-between shadow-sm">
-                      <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-white/10">
+                    <div className="h-full bg-[#0A172A] text-white rounded-xl sm:rounded-lg border border-[#1E3A8A]/40 p-4 sm:p-6 flex flex-col justify-between shadow-sm">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 sm:pb-4 border-b border-white/10">
                         <div>
                           <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#94A3B8]">
                             Official Desk Schedule
@@ -392,60 +404,103 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                       </div>
 
                       {approvedRates.length === 0 ? (
-                        <div className="my-10 text-center space-y-2">
+                        <div className="my-8 sm:my-10 text-center space-y-2">
                           <div className="text-sm font-semibold text-white">No reference rates published yet</div>
                           <p className="text-xs text-[#94A3B8] max-w-sm mx-auto">
                             Approved category reference rates appear here automatically once published by EPR Bazaar.
                           </p>
                         </div>
                       ) : (
-                        <div className="my-4 overflow-x-auto">
-                          <table className="w-full text-left border-collapse">
-                            <thead>
-                              <tr className="text-[10px] uppercase tracking-[0.06em] text-[#94A3B8] border-b border-white/10">
-                                <th className="py-2 pr-2 font-semibold">Category</th>
-                                <th className="py-2 px-2 font-semibold">FY</th>
-                                <th className="py-2 px-2 font-semibold text-right">Published Rate</th>
-                                <th className="py-2 pl-2 font-semibold text-right">Trend</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-white/10 text-xs font-mono tabular-nums">
-                              {approvedRates.slice(0, 6).map((rate) => {
-                                const TrendIcon =
-                                  rate.trend === 'Up'
-                                    ? ArrowUpRight
-                                    : rate.trend === 'Down'
-                                    ? ArrowDownRight
-                                    : Minus;
-                                const trendColor =
-                                  rate.trend === 'Up'
-                                    ? 'text-[#4ADE80]'
-                                    : rate.trend === 'Down'
-                                    ? 'text-[#FDA4AF]'
-                                    : 'text-[#CBD5E1]';
-                                return (
-                                  <tr
-                                    key={rate.id}
-                                    onClick={() => navigatePublic('category-details', rate.categoryId)}
-                                    className="hover:bg-white/5 cursor-pointer transition-colors"
-                                  >
-                                    <td className="py-2.5 pr-2 font-sans font-medium text-white">{rate.categoryName}</td>
-                                    <td className="py-2.5 px-2 text-[#CBD5E1]">{rate.financialYear}</td>
-                                    <td className="py-2.5 px-2 text-right font-semibold text-[#4ADE80]">
+                        <>
+                          {/* Mobile Compact Touch List */}
+                          <div className="sm:hidden my-2 divide-y divide-white/10">
+                            {approvedRates.slice(0, 6).map((rate) => {
+                              const TrendIcon =
+                                rate.trend === 'Up'
+                                  ? ArrowUpRight
+                                  : rate.trend === 'Down'
+                                  ? ArrowDownRight
+                                  : Minus;
+                              const trendColor =
+                                rate.trend === 'Up'
+                                  ? 'text-[#4ADE80]'
+                                  : rate.trend === 'Down'
+                                  ? 'text-[#FDA4AF]'
+                                  : 'text-[#CBD5E1]';
+                              return (
+                                <button
+                                  key={rate.id}
+                                  type="button"
+                                  onClick={() => navigatePublic('category-details', rate.categoryId)}
+                                  className="w-full py-3 flex items-center justify-between gap-3 text-left active:bg-white/5 transition-colors cursor-pointer"
+                                >
+                                  <div className="min-w-0">
+                                    <div className="text-sm font-medium text-white truncate">{rate.categoryName}</div>
+                                    <div className="text-[11px] font-mono text-[#94A3B8] mt-0.5">{rate.financialYear}</div>
+                                  </div>
+                                  <div className="text-right shrink-0">
+                                    <div className="font-mono text-sm font-semibold text-[#4ADE80] tabular-nums">
                                       {formatINR(rate.rate)}/{rate.unit}
-                                    </td>
-                                    <td className={`py-2.5 pl-2 text-right ${trendColor}`}>
-                                      <span className="inline-flex items-center justify-end gap-1 font-sans text-[11px]">
-                                        <TrendIcon className="w-3.5 h-3.5" />
-                                        {rate.trend || 'Stable'}
-                                      </span>
-                                    </td>
-                                  </tr>
-                                );
-                              })}
-                            </tbody>
-                          </table>
-                        </div>
+                                    </div>
+                                    <div className={`inline-flex items-center justify-end gap-0.5 text-[11px] ${trendColor}`}>
+                                      <TrendIcon className="w-3 h-3" />
+                                      <span>{rate.trend || 'Stable'}</span>
+                                    </div>
+                                  </div>
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          {/* Tablet & Desktop Table */}
+                          <div className="hidden sm:block my-4 overflow-x-auto">
+                            <table className="w-full text-left border-collapse">
+                              <thead>
+                                <tr className="text-[10px] uppercase tracking-[0.06em] text-[#94A3B8] border-b border-white/10">
+                                  <th className="py-2 pr-2 font-semibold">Category</th>
+                                  <th className="py-2 px-2 font-semibold">FY</th>
+                                  <th className="py-2 px-2 font-semibold text-right">Published Rate</th>
+                                  <th className="py-2 pl-2 font-semibold text-right">Trend</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-white/10 text-xs font-mono tabular-nums">
+                                {approvedRates.slice(0, 6).map((rate) => {
+                                  const TrendIcon =
+                                    rate.trend === 'Up'
+                                      ? ArrowUpRight
+                                      : rate.trend === 'Down'
+                                      ? ArrowDownRight
+                                      : Minus;
+                                  const trendColor =
+                                    rate.trend === 'Up'
+                                      ? 'text-[#4ADE80]'
+                                      : rate.trend === 'Down'
+                                      ? 'text-[#FDA4AF]'
+                                      : 'text-[#CBD5E1]';
+                                  return (
+                                    <tr
+                                      key={rate.id}
+                                      onClick={() => navigatePublic('category-details', rate.categoryId)}
+                                      className="hover:bg-white/5 cursor-pointer transition-colors"
+                                    >
+                                      <td className="py-2.5 pr-2 font-sans font-medium text-white">{rate.categoryName}</td>
+                                      <td className="py-2.5 px-2 text-[#CBD5E1]">{rate.financialYear}</td>
+                                      <td className="py-2.5 px-2 text-right font-semibold text-[#4ADE80]">
+                                        {formatINR(rate.rate)}/{rate.unit}
+                                      </td>
+                                      <td className={`py-2.5 pl-2 text-right ${trendColor}`}>
+                                        <span className="inline-flex items-center justify-end gap-1 font-sans text-[11px]">
+                                          <TrendIcon className="w-3.5 h-3.5" />
+                                          {rate.trend || 'Stable'}
+                                        </span>
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        </>
                       )}
 
                       <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#94A3B8]">
@@ -453,7 +508,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                         <button
                           type="button"
                           onClick={() => navigatePublic('market-rates')}
-                          className="text-[#4ADE80] hover:underline font-medium inline-flex items-center gap-1 cursor-pointer"
+                          className="text-[#4ADE80] hover:underline font-medium inline-flex items-center gap-1 py-1 cursor-pointer"
                         >
                           Open Rate Board <ChevronRight className="w-3.5 h-3.5" />
                         </button>
@@ -786,46 +841,82 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                 onAction={() => navigatePublic('login')}
               />
             ) : (
-              <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-                        <th className="py-3 px-4">Lot Reference</th>
-                        <th className="py-3 px-4">EPR Category</th>
-                        <th className="py-3 px-4">Subcategory</th>
-                        <th className="py-3 px-4">Financial Year</th>
-                        <th className="py-3 px-4 text-right">Available Qty</th>
-                        <th className="py-3 px-4 text-right">Asking Rate</th>
-                        <th className="py-3 px-4">Status</th>
-                        <th className="py-3 px-4 text-right">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#F1F5F9] text-sm">
-                      {filteredListings.map((l) => (
-                        <tr key={l.id} className="hover:bg-[#F8FAFC]">
-                          <td className="py-3 px-4 font-mono text-xs font-semibold text-[#10233F]">{l.id}</td>
-                          <td className="py-3 px-4 font-medium text-[#0A172A]">{l.categoryName}</td>
-                          <td className="py-3 px-4 text-[#475569]">{l.subcategory}</td>
-                          <td className="py-3 px-4 font-mono text-xs text-[#475569]">{l.financialYear}</td>
-                          <td className="py-3 px-4 text-right font-mono font-semibold tabular-nums">
-                            {l.remainingQty.toLocaleString('en-IN')} {l.unit}
-                          </td>
-                          <td className="py-3 px-4 text-right font-mono font-semibold text-[#0A172A] tabular-nums">
+              <>
+                {/* Mobile Card List */}
+                <div className="md:hidden space-y-3">
+                  {filteredListings.map((l) => (
+                    <div key={l.id} className="bg-white border border-[#E2E8F0] rounded-xl p-4 space-y-3 shadow-[0_1px_2px_0_rgba(16,35,63,0.04)]">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-mono text-[11px] font-semibold text-[#10233F]">{l.id}</div>
+                          <div className="font-display text-base font-bold text-[#0A172A] mt-0.5">{l.categoryName}</div>
+                          <div className="text-xs text-[#64748B]">{l.subcategory} · {l.financialYear}</div>
+                        </div>
+                        <StatusBadge status={l.status} />
+                      </div>
+                      <div className="grid grid-cols-2 gap-3 pt-2.5 border-t border-[#F1F5F9]">
+                        <div>
+                          <div className="text-[10px] uppercase tracking-wider text-[#64748B]">Asking Rate</div>
+                          <div className="font-mono text-base font-bold text-[#15803D] tabular-nums mt-0.5">
                             {formatINR(l.askingRate)}/{l.unit}
-                          </td>
-                          <td className="py-3 px-4"><StatusBadge status={l.status} /></td>
-                          <td className="py-3 px-4 text-right">
-                            <Button variant="emerald" size="sm" onClick={() => navigatePublic('login')}>
-                              Request Match
-                            </Button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-[10px] uppercase tracking-wider text-[#64748B]">Available Qty</div>
+                          <div className="font-mono text-sm font-semibold text-[#0A172A] tabular-nums mt-0.5">
+                            {l.remainingQty.toLocaleString('en-IN')} {l.unit}
+                          </div>
+                        </div>
+                      </div>
+                      <Button variant="emerald" className="w-full" onClick={() => navigatePublic('login')}>
+                        Request Match
+                      </Button>
+                    </div>
+                  ))}
                 </div>
-              </div>
+
+                {/* Desktop Table */}
+                <div className="hidden md:block bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
+                          <th className="py-3 px-4">Lot Reference</th>
+                          <th className="py-3 px-4">EPR Category</th>
+                          <th className="py-3 px-4">Subcategory</th>
+                          <th className="py-3 px-4">Financial Year</th>
+                          <th className="py-3 px-4 text-right">Available Qty</th>
+                          <th className="py-3 px-4 text-right">Asking Rate</th>
+                          <th className="py-3 px-4">Status</th>
+                          <th className="py-3 px-4 text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#F1F5F9] text-sm">
+                        {filteredListings.map((l) => (
+                          <tr key={l.id} className="hover:bg-[#F8FAFC]">
+                            <td className="py-3 px-4 font-mono text-xs font-semibold text-[#10233F]">{l.id}</td>
+                            <td className="py-3 px-4 font-medium text-[#0A172A]">{l.categoryName}</td>
+                            <td className="py-3 px-4 text-[#475569]">{l.subcategory}</td>
+                            <td className="py-3 px-4 font-mono text-xs text-[#475569]">{l.financialYear}</td>
+                            <td className="py-3 px-4 text-right font-mono font-semibold tabular-nums">
+                              {l.remainingQty.toLocaleString('en-IN')} {l.unit}
+                            </td>
+                            <td className="py-3 px-4 text-right font-mono font-semibold text-[#0A172A] tabular-nums">
+                              {formatINR(l.askingRate)}/{l.unit}
+                            </td>
+                            <td className="py-3 px-4"><StatusBadge status={l.status} /></td>
+                            <td className="py-3 px-4 text-right">
+                              <Button variant="emerald" size="sm" onClick={() => navigatePublic('login')}>
+                                Request Match
+                              </Button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </>
             )}
           </section>
         ) : publicPage === 'market-rates' ? (
@@ -872,48 +963,81 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                 description="Approved category reference rates appear here as soon as they are published by EPR Bazaar."
               />
             ) : (
-              <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-                        <th className="py-3 px-4">EPR Category</th>
-                        <th className="py-3 px-4">Financial Year</th>
-                        <th className="py-3 px-4">Unit</th>
-                        <th className="py-3 px-4 text-right text-[#10233F]">Published Rate</th>
-                        <th className="py-3 px-4">Trend</th>
-                        <th className="py-3 px-4">Desk Notes</th>
-                        <th className="py-3 px-4">Last Updated</th>
-                        <th className="py-3 px-4 text-right">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#F1F5F9] text-sm">
-                      {filteredRates.map((r) => (
-                        <tr key={r.id} className="hover:bg-[#F8FAFC]">
-                          <td className="py-3 px-4 font-semibold text-[#0A172A]">{r.categoryName}</td>
-                          <td className="py-3 px-4 font-mono text-xs text-[#475569]">{r.financialYear}</td>
-                          <td className="py-3 px-4 font-mono text-xs text-[#475569]">{r.unit}</td>
-                          <td className="py-3 px-4 text-right font-mono font-bold text-[#15803D] bg-[#F0FDF4] tabular-nums">
+              <>
+                {/* Mobile Rate Cards */}
+                <div className="md:hidden space-y-3">
+                  {filteredRates.map((r) => (
+                    <div key={r.id} className="bg-white border border-[#E2E8F0] rounded-xl p-4 space-y-3 shadow-[0_1px_2px_0_rgba(16,35,63,0.04)]">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="font-display text-base font-bold text-[#0A172A]">{r.categoryName}</div>
+                          <div className="font-mono text-xs text-[#64748B] mt-0.5">
+                            {r.financialYear} · Unit: {r.unit} · {r.trend || 'Stable'}
+                          </div>
+                        </div>
+                        <div className="px-2.5 py-1.5 rounded-lg bg-[#F0FDF4] border border-[#BBF7D0] text-right shrink-0">
+                          <div className="font-mono text-sm font-bold text-[#15803D] tabular-nums">
                             {formatINR(r.rate)}/{r.unit}
-                          </td>
-                          <td className="py-3 px-4 text-xs font-medium text-[#334155]">
-                            {r.trend || 'Stable'}
-                          </td>
-                          <td className="py-3 px-4 text-xs text-[#64748B] max-w-xs truncate">
-                            {r.notes || 'Official reference quote'}
-                          </td>
-                          <td className="py-3 px-4 font-mono text-xs text-[#64748B]">{formatTime(r.updatedAt)}</td>
-                          <td className="py-3 px-4 text-right">
-                            <Button variant="secondary" size="sm" onClick={() => navigatePublic('login')}>
-                              Trade Category
-                            </Button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="text-xs text-[#475569] leading-relaxed">
+                        {r.notes || 'Official reference quote'}
+                      </div>
+                      <div className="pt-2.5 border-t border-[#F1F5F9] flex items-center justify-between gap-3">
+                        <span className="font-mono text-[11px] text-[#64748B]">Updated {formatTime(r.updatedAt)}</span>
+                        <Button variant="secondary" size="sm" onClick={() => navigatePublic('login')}>
+                          Trade Category
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              </div>
+
+                {/* Desktop Table */}
+                <div className="hidden md:block bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
+                          <th className="py-3 px-4">EPR Category</th>
+                          <th className="py-3 px-4">Financial Year</th>
+                          <th className="py-3 px-4">Unit</th>
+                          <th className="py-3 px-4 text-right text-[#10233F]">Published Rate</th>
+                          <th className="py-3 px-4">Trend</th>
+                          <th className="py-3 px-4">Desk Notes</th>
+                          <th className="py-3 px-4">Last Updated</th>
+                          <th className="py-3 px-4 text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#F1F5F9] text-sm">
+                        {filteredRates.map((r) => (
+                          <tr key={r.id} className="hover:bg-[#F8FAFC]">
+                            <td className="py-3 px-4 font-semibold text-[#0A172A]">{r.categoryName}</td>
+                            <td className="py-3 px-4 font-mono text-xs text-[#475569]">{r.financialYear}</td>
+                            <td className="py-3 px-4 font-mono text-xs text-[#475569]">{r.unit}</td>
+                            <td className="py-3 px-4 text-right font-mono font-bold text-[#15803D] bg-[#F0FDF4] tabular-nums">
+                              {formatINR(r.rate)}/{r.unit}
+                            </td>
+                            <td className="py-3 px-4 text-xs font-medium text-[#334155]">
+                              {r.trend || 'Stable'}
+                            </td>
+                            <td className="py-3 px-4 text-xs text-[#64748B] max-w-xs truncate">
+                              {r.notes || 'Official reference quote'}
+                            </td>
+                            <td className="py-3 px-4 font-mono text-xs text-[#64748B]">{formatTime(r.updatedAt)}</td>
+                            <td className="py-3 px-4 text-right">
+                              <Button variant="secondary" size="sm" onClick={() => navigatePublic('login')}>
+                                Trade Category
+                              </Button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </>
             )}
           </section>
         ) : publicPage === 'category-details' && selectedCategory ? (
@@ -1088,14 +1212,20 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                         700016, India.
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Mail className="w-4 h-4 text-[#10233F]" />
+                    <a
+                      href="mailto:info@eprbazaar.com"
+                      className="flex items-center gap-2 py-1 text-[#0A172A] hover:text-[#16A36A] transition-colors"
+                    >
+                      <Mail className="w-4 h-4 text-[#10233F] shrink-0" />
                       <span className="font-mono">info@eprbazaar.com</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Phone className="w-4 h-4 text-[#10233F]" />
+                    </a>
+                    <a
+                      href="tel:+917439103014"
+                      className="flex items-center gap-2 py-1 text-[#0A172A] hover:text-[#16A36A] transition-colors"
+                    >
+                      <Phone className="w-4 h-4 text-[#10233F] shrink-0" />
                       <span className="font-mono">+91 7439103014</span>
-                    </div>
+                    </a>
                   </div>
                 </div>
               </div>
@@ -1358,8 +1488,12 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
             <p className="text-[#94A3B8] leading-relaxed">
               4th Floor, Saket Building, 44, Park St, Mullick Bazar, Park Street Area, Kolkata, West Bengal 700016, India.
             </p>
-            <div className="font-mono text-white pt-1">info@eprbazaar.com</div>
-            <div className="font-mono text-white">+91 7439103014</div>
+            <a href="mailto:info@eprbazaar.com" className="block font-mono text-white hover:text-[#4ADE80] pt-1">
+              info@eprbazaar.com
+            </a>
+            <a href="tel:+917439103014" className="block font-mono text-white hover:text-[#4ADE80]">
+              +91 7439103014
+            </a>
             <div className="font-mono text-[#94A3B8]">https://etp.eprbazaar.com</div>
             <PWAInstallButton variant="footer" />
           </div>

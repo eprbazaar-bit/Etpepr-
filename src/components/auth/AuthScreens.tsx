@@ -263,15 +263,15 @@ export const AuthScreens: React.FC = () => {
     }
 
     return (
-      <div className="max-w-2xl mx-auto my-10 px-4">
-        <div className="bg-white border border-[#E2E8F0] rounded-lg p-6 space-y-5">
+      <div className="max-w-2xl mx-auto my-6 sm:my-10 px-4">
+        <div className="bg-white border border-[#E2E8F0] rounded-xl sm:rounded-lg p-4 sm:p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-4">
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2 text-[#16A36A] text-xs font-semibold uppercase tracking-wider">
                 <UserCheck className="w-4 h-4" /> First-Time Onboarding
               </div>
-              <h1 className="font-display text-2xl font-bold text-[#0A172A] mt-1">Complete Company Profile</h1>
-              <p className="text-xs text-[#64748B] font-mono mt-0.5">Signed in as: {authUser.email}</p>
+              <h1 className="font-display text-xl sm:text-2xl font-bold text-[#0A172A] mt-1">Complete Company Profile</h1>
+              <p className="text-xs text-[#64748B] font-mono mt-0.5 truncate">Signed in as: {authUser.email}</p>
             </div>
             <Button variant="ghost" size="sm" onClick={logout}>Sign Out</Button>
           </div>
@@ -279,11 +279,11 @@ export const AuthScreens: React.FC = () => {
           <form className="space-y-4" onSubmit={handleProfileSubmit}>
             <div>
               <label className="block text-xs font-semibold text-[#334155] mb-1">Account Role *</label>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                 <button
                   type="button"
                   onClick={() => setOnboardingRoleChoice('buyer')}
-                  className={`h-10 rounded-lg border text-sm font-semibold cursor-pointer ${
+                  className={`h-11 sm:h-10 rounded-lg border text-xs sm:text-sm font-semibold cursor-pointer ${
                     onboardingRoleChoice === 'buyer'
                       ? 'bg-[#10233F] text-white border-[#10233F]'
                       : 'bg-white text-[#475569] border-[#CBD5E1]'
@@ -294,7 +294,7 @@ export const AuthScreens: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setOnboardingRoleChoice('seller')}
-                  className={`h-10 rounded-lg border text-sm font-semibold cursor-pointer ${
+                  className={`h-11 sm:h-10 rounded-lg border text-xs sm:text-sm font-semibold cursor-pointer ${
                     onboardingRoleChoice === 'seller'
                       ? 'bg-[#16A36A] text-white border-[#16A36A]'
                       : 'bg-white text-[#475569] border-[#CBD5E1]'
@@ -443,7 +443,7 @@ export const AuthScreens: React.FC = () => {
             )}
 
             <div className="flex justify-end gap-3 pt-2">
-              <Button type="submit" variant="primary" disabled={savingProfile}>
+              <Button type="submit" variant="primary" className="w-full sm:w-auto" disabled={savingProfile}>
                 {savingProfile ? 'Saving profile...' : 'Save Profile & Continue'}
               </Button>
             </div>
@@ -454,7 +454,7 @@ export const AuthScreens: React.FC = () => {
   }
 
   return (
-    <section className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+    <section className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6 sm:space-y-8">
       <div className="text-center max-w-2xl mx-auto">
         <div className="flex justify-center mb-4">
           <LogoMark onClick={() => navigatePublic('home')} />

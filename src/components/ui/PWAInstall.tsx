@@ -57,21 +57,25 @@ const InstallGuideModal: React.FC<InstallGuideModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A172A]/55 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#0A172A]/55 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="install-app-modal-title"
+      onClick={onClose}
     >
-      <div className="w-full max-w-lg bg-white border border-[#E2E8F0] rounded-xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div
+        className="w-full sm:max-w-lg bg-white border-t sm:border border-[#E2E8F0] rounded-t-2xl sm:rounded-xl shadow-2xl overflow-hidden max-h-[92dvh] sm:max-h-[90vh] flex flex-col pb-safe"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 px-5 py-4 bg-[#10233F] text-white">
-          <div className="flex items-center gap-3">
+        <div className="flex items-start justify-between gap-3 px-4 sm:px-5 py-4 bg-[#10233F] text-white shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
             <img
               src="/assets/aistudio/image_79df0364.png"
               alt="EPR Bazaar App Icon"
-              className="w-11 h-11 rounded-lg object-contain shrink-0 shadow-sm"
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg object-contain shrink-0 shadow-sm"
             />
-            <div>
+            <div className="min-w-0">
               <h3 id="install-app-modal-title" className="font-display text-base font-semibold text-white">
                 Install EPR Bazaar App
               </h3>
@@ -84,13 +88,13 @@ const InstallGuideModal: React.FC<InstallGuideModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close install instructions"
-            className="p-1.5 rounded-md text-[#CBD5E1] hover:bg-white/10 hover:text-white cursor-pointer"
+            className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 -mr-2 -mt-1 sm:m-0 flex items-center justify-center sm:p-1.5 rounded-md text-[#CBD5E1] hover:bg-white/10 hover:text-white cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-5 overflow-y-auto space-y-4">
+        <div className="p-4 sm:p-5 overflow-y-auto overscroll-contain space-y-4">
           {/* Direct One-Click Install CTA when available */}
           {isInstallable && (
             <div className="p-4 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -455,7 +459,7 @@ export const OfflineIndicator: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-lg bg-[#D97706] px-3.5 py-2 text-xs font-semibold text-white shadow-lg"
+      className="fixed bottom-20 sm:bottom-4 inset-x-3 sm:inset-x-auto sm:left-4 z-50 flex items-center gap-2 rounded-lg bg-[#D97706] px-3.5 py-2.5 text-xs font-semibold text-white shadow-lg"
     >
       <WifiOff className="w-3.5 h-3.5 shrink-0" />
       <span>Offline Mode — Showing saved pages until connection returns.</span>

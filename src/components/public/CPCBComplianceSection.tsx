@@ -79,9 +79,9 @@ export const CPCBComplianceSection: React.FC<CPCBComplianceSectionProps> = ({
       aria-labelledby="cpcb-compliance-heading"
       className="bg-white border-t border-[#E2E8F0] scroll-mt-24"
     >
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
         {/* Section Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-[#E2E8F0]">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 sm:pb-6 border-b border-[#E2E8F0]">
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#15803D]">
               <ShieldCheck className="w-4 h-4 shrink-0" />
@@ -102,11 +102,11 @@ export const CPCBComplianceSection: React.FC<CPCBComplianceSectionProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <Button variant="secondary" size="sm" onClick={onOpenBuyerGuidelines}>
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">
+            <Button variant="secondary" size="sm" onClick={onOpenBuyerGuidelines} className="w-full sm:w-auto">
               Buyer Guidelines
             </Button>
-            <Button variant="secondary" size="sm" onClick={onOpenSellerGuidelines}>
+            <Button variant="secondary" size="sm" onClick={onOpenSellerGuidelines} className="w-full sm:w-auto">
               Seller Guidelines
             </Button>
           </div>
@@ -116,7 +116,7 @@ export const CPCBComplianceSection: React.FC<CPCBComplianceSectionProps> = ({
         <div className="mt-6 bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-[0_1px_2px_0_rgba(16,35,63,0.04)]">
           <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#E2E8F0]">
             {/* Left Column: 4 Numbered Compliance Standards */}
-            <div className="lg:col-span-7 p-6 sm:p-8">
+            <div className="lg:col-span-7 p-4 sm:p-6 lg:p-8">
               <div className="text-xs font-semibold text-[#64748B] pb-4 border-b border-[#F1F5F9]">
                 Platform Verification &amp; Governance Standards
               </div>

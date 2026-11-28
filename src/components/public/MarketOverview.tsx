@@ -57,9 +57,9 @@ export const MarketOverview: React.FC<MarketOverviewProps> = ({
       aria-labelledby="market-overview-heading"
       className="bg-[#F8FAFC] border-b border-[#E2E8F0]"
     >
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-12">
         {/* Section Header + Interactive Financial Year Filter */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#E2E8F0]">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 sm:pb-6 border-b border-[#E2E8F0]">
           <div className="max-w-2xl">
             <div className="text-xs font-medium text-[#64748B]">
               Verified Exchange Activity
@@ -75,17 +75,17 @@ export const MarketOverview: React.FC<MarketOverviewProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 sm:gap-3 shrink-0 min-w-0">
             {summary.availableFinancialYears.length > 0 && (
               <div
                 role="group"
                 aria-label="Filter market overview by financial year"
-                className="inline-flex items-center gap-1 p-1 bg-white border border-[#E2E8F0] rounded-lg"
+                className="inline-flex items-center gap-1 p-1 bg-white border border-[#E2E8F0] rounded-lg overflow-x-auto max-w-full no-scrollbar"
               >
                 <button
                   type="button"
                   onClick={() => setSelectedFy('ALL')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`min-h-[36px] sm:min-h-0 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     selectedFy === 'ALL'
                       ? 'bg-[#0A172A] text-white'
                       : 'text-[#475569] hover:text-[#0A172A]'
@@ -98,7 +98,7 @@ export const MarketOverview: React.FC<MarketOverviewProps> = ({
                     key={fy}
                     type="button"
                     onClick={() => setSelectedFy(fy)}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`min-h-[36px] sm:min-h-0 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       selectedFy === fy
                         ? 'bg-[#0A172A] text-white'
                         : 'text-[#475569] hover:text-[#0A172A]'
@@ -110,7 +110,7 @@ export const MarketOverview: React.FC<MarketOverviewProps> = ({
               </div>
             )}
 
-            <Button variant="secondary" size="sm" onClick={onOpenMarketplace}>
+            <Button variant="secondary" size="sm" onClick={onOpenMarketplace} className="w-full sm:w-auto">
               Explore Marketplace
               <ArrowRight className="w-3.5 h-3.5" />
             </Button>
@@ -185,10 +185,10 @@ export const MarketOverview: React.FC<MarketOverviewProps> = ({
             </div>
           </div>
 
-          {/* Material Stream Activity Breakdown Table */}
+          {/* Material Stream Activity Breakdown */}
           {summary.categoryBreakdown.length > 0 && (
             <div className="border-t border-[#E2E8F0]">
-              <div className="px-6 py-3.5 bg-[#F8FAFC] border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
+              <div className="px-4 sm:px-6 py-3.5 bg-[#F8FAFC] border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
                 <div className="text-xs font-semibold text-[#0A172A]">
                   Category-Wise Activity &amp; Credit Depth
                   {selectedFy !== 'ALL' ? ` — ${selectedFy}` : ''}
@@ -203,7 +203,57 @@ export const MarketOverview: React.FC<MarketOverviewProps> = ({
                 </button>
               </div>
 
-              <div className="overflow-x-auto">
+              {/* Mobile Stacked Category Rows */}
+              <div className="md:hidden divide-y divide-[#F1F5F9]">
+                {summary.categoryBreakdown.map((row) => (
+                  <button
+                    key={row.categoryId}
+                    type="button"
+                    onClick={() => onSelectCategory(row.categoryId)}
+                    className="w-full text-left p-4 active:bg-[#F8FAFC] transition-colors space-y-2.5 cursor-pointer"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="font-medium text-sm text-[#0A172A]">{row.name}</div>
+                        <div className="text-[11px] text-[#64748B] font-mono mt-0.5">
+                          {row.code} · {row.unit}
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className="font-mono text-sm font-semibold text-[#0A172A] tabular-nums">
+                          {row.referenceRate
+                            ? `${formatINR(row.referenceRate)}/${row.unit}`
+                            : 'Upon Enquiry'}
+                        </div>
+                        <div className="text-[10px] text-[#64748B]">{row.referenceRateSource}</div>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#F8FAFC] text-[11px]">
+                      <div>
+                        <span className="text-[#64748B] block">Active</span>
+                        <span className="font-mono font-semibold text-[#0A172A] tabular-nums">
+                          {row.activeTradesCount.toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[#64748B] block">Supply</span>
+                        <span className="font-mono text-[#334155] tabular-nums">
+                          {row.availableVolume.toLocaleString('en-IN', { maximumFractionDigits: 1 })} {row.unit}
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-[#64748B] block">Traded</span>
+                        <span className="font-mono font-semibold text-[#16A36A] tabular-nums">
+                          {row.tradedVolume.toLocaleString('en-IN', { maximumFractionDigits: 1 })} {row.unit}
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-[#E2E8F0] text-[11px] font-semibold text-[#64748B]">
