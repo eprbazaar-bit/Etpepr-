@@ -25,6 +25,7 @@ import { CPCBComplianceSection } from './CPCBComplianceSection';
 import { MarketOverview } from './MarketOverview';
 import { LiveSellerOffersSection } from './LiveSellerOffersSection';
 import { OfferDetailPage } from './OfferDetailPage';
+import { FloatingBuySellBar } from './FloatingBuySellBar';
 import { formatTime, PublicPage } from '../../types';
 
 export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
@@ -1423,7 +1424,11 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
       </main>
 
       {/* Footer */}
-      <footer className="bg-[#0A172A] text-[#CBD5E1] border-t border-[#1E293B]">
+      <footer
+        className={`bg-[#0A172A] text-[#CBD5E1] border-t border-[#1E293B] ${
+          !children && publicPage !== 'offer-details' ? 'pb-16 sm:pb-0' : ''
+        }`}
+      >
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           <div className="space-y-3">
             <LogoMark dark onClick={() => navigatePublic('home')} />
@@ -1513,6 +1518,31 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
           </div>
         </div>
       </footer>
+
+      {!children && publicPage !== 'offer-details' && !mobileMenuOpen && (
+        <FloatingBuySellBar
+          role={role}
+          publicPage={publicPage}
+          onBuyClick={() => {
+            if (role !== 'public') {
+              returnToPortalDashboard();
+            } else if (publicPage === 'buy-credits') {
+              navigatePublic('login');
+            } else {
+              navigatePublic('buy-credits');
+            }
+          }}
+          onSellClick={() => {
+            if (role !== 'public') {
+              returnToPortalDashboard();
+            } else if (publicPage === 'sell-credits') {
+              navigatePublic('login');
+            } else {
+              navigatePublic('sell-credits');
+            }
+          }}
+        />
+      )}
     </div>
   );
 };
