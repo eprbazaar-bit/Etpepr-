@@ -1,5 +1,6 @@
 import { CANONICAL_ORIGIN, SITE_BRAND_NAME, OPERATOR_LEGAL_NAME, escapeXml } from './seoEngine.ts';
 import { calculateMarginRate, formatPortalRate, resolveRateBreakdown } from './platformMargin.ts';
+import { resolveIndianStateGeo } from './geoOptimization.ts';
 
 export type SellerOfferUnit = 'KG' | 'MT';
 
@@ -422,6 +423,8 @@ export function buildOfferSeoMetadata(
       260
     );
 
+  const stateGeo = resolveIndianStateGeo(offer.state);
+
   const structuredData: Record<string, unknown>[] = [
     {
       '@context': 'https://schema.org',
@@ -442,6 +445,25 @@ export function buildOfferSeoMetadata(
         price: Number(publicDisplayRate.toFixed(2)),
         priceValidUntil: offer.validityDate,
         availability: 'https://schema.org/InStock',
+        areaServed: {
+          '@type': 'Country',
+          name: 'India',
+        },
+        availableAtOrFrom: {
+          '@type': 'Place',
+          name: `${offer.city}, ${offer.state}, India`,
+          address: {
+            '@type': 'PostalAddress',
+            addressLocality: offer.city,
+            addressRegion: offer.state,
+            addressCountry: 'IN',
+          },
+          geo: {
+            '@type': 'GeoCoordinates',
+            latitude: stateGeo.latitude,
+            longitude: stateGeo.longitude,
+          },
+        },
         eligibleQuantity: {
           '@type': 'QuantitativeValue',
           value: offer.availableQty,

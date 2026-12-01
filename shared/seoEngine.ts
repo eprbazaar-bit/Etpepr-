@@ -1,3 +1,11 @@
+import {
+  AI_CRAWLER_USER_AGENTS,
+  CORE_EPR_FAQS,
+  EPR_TRADING_HOWTO_STEPS,
+  INDIA_HQ_GEO,
+} from './geoOptimization.ts';
+import { APPROVED_EPR_CATEGORIES } from './platformMargin.ts';
+
 export const CANONICAL_ORIGIN = 'https://etp.eprbazaar.com';
 export const DEFAULT_OG_IMAGE_PATH = '/assets/aistudio/image_79df0364.png';
 export const DEFAULT_OG_IMAGE_URL = `${CANONICAL_ORIGIN}${DEFAULT_OG_IMAGE_PATH}`;
@@ -591,50 +599,214 @@ export function buildStructuredDataForRoute(params: {
   description: string;
   canonicalUrl: string;
 }): Record<string, unknown>[] {
+  const orgId = `${CANONICAL_ORIGIN}/#organization`;
+  const websiteId = `${CANONICAL_ORIGIN}/#website`;
+
   const orgNode: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
+    '@id': orgId,
     name: OPERATOR_LEGAL_NAME,
+    legalName: OPERATOR_LEGAL_NAME,
     alternateName: SITE_BRAND_NAME,
     url: `${CANONICAL_ORIGIN}/`,
-    logo: DEFAULT_OG_IMAGE_URL,
+    logo: {
+      '@type': 'ImageObject',
+      url: DEFAULT_OG_IMAGE_URL,
+    },
+    identifier: {
+      '@type': 'PropertyValue',
+      name: 'CIN',
+      value: INDIA_HQ_GEO.cin,
+    },
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: INDIA_HQ_GEO.streetAddress,
+      addressLocality: INDIA_HQ_GEO.addressLocality,
+      addressRegion: INDIA_HQ_GEO.addressRegion,
+      postalCode: INDIA_HQ_GEO.postalCode,
+      addressCountry: INDIA_HQ_GEO.addressCountry,
+    },
+    geo: {
+      '@type': 'GeoCoordinates',
+      latitude: INDIA_HQ_GEO.latitude,
+      longitude: INDIA_HQ_GEO.longitude,
+    },
+    areaServed: {
+      '@type': 'Country',
+      name: 'India',
+    },
+    knowsAbout: [
+      'Extended Producer Responsibility (EPR) in India',
+      'CPCB EPR Credit Trading',
+      'PIBO Compliance India',
+      ...APPROVED_EPR_CATEGORIES.map((c) => `${c} EPR Credits`),
+    ],
     contactPoint: {
       '@type': 'ContactPoint',
-      telephone: '+91-7439103014',
-      email: 'info@eprbazaar.com',
+      telephone: INDIA_HQ_GEO.telephone,
+      email: INDIA_HQ_GEO.email,
       contactType: 'customer support',
       areaServed: 'IN',
+      availableLanguage: ['en', 'hi'],
     },
   };
 
+  const faqEntityList = CORE_EPR_FAQS.map((item) => ({
+    '@type': 'Question',
+    name: item.q,
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: item.a,
+    },
+  }));
+
+  const webPageType =
+    params.slug === '/faq'
+      ? 'FAQPage'
+      : params.slug === '/about'
+        ? 'AboutPage'
+        : params.slug === '/contact'
+          ? 'ContactPage'
+          : params.slug === '/marketplace'
+            ? 'CollectionPage'
+            : 'WebPage';
+
   const webPageNode: Record<string, unknown> = {
     '@context': 'https://schema.org',
-    '@type': params.slug === '/faq' ? 'FAQPage' : 'WebPage',
+    '@type': webPageType,
+    '@id': `${params.canonicalUrl}#webpage`,
     name: params.title,
     description: params.description,
     url: params.canonicalUrl,
+    inLanguage: 'en-IN',
     isPartOf: {
+      '@id': websiteId,
       '@type': 'WebSite',
       name: SITE_BRAND_NAME,
       url: `${CANONICAL_ORIGIN}/`,
     },
+    about: {
+      '@id': orgId,
+    },
+    speakable: {
+      '@type': 'SpeakableSpecification',
+      cssSelector: ['h1', 'h2', 'main p'],
+    },
+    ...(params.slug === '/faq' ? { mainEntity: faqEntityList } : {}),
   };
 
+  const nodes: Record<string, unknown>[] = [orgNode];
+
   if (params.slug === '/') {
-    return [
-      orgNode,
+    nodes.push(
       {
         '@context': 'https://schema.org',
         '@type': 'WebSite',
+        '@id': websiteId,
+        name: SITE_BRAND_NAME,
+        alternateName: 'EPR Bazaar',
+        url: `${CANONICAL_ORIGIN}/`,
+        inLanguage: 'en-IN',
+        description: params.description,
+        publisher: { '@id': orgId },
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: `${CANONICAL_ORIGIN}/marketplace?q={search_term_string}`,
+          'query-input': 'required name=search_term_string',
+        },
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'WebApplication',
+        '@id': `${CANONICAL_ORIGIN}/#platform`,
         name: SITE_BRAND_NAME,
         url: `${CANONICAL_ORIGIN}/`,
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'All',
+        inLanguage: 'en-IN',
         description: params.description,
+        areaServed: {
+          '@type': 'Country',
+          name: 'India',
+        },
+        provider: { '@id': orgId },
       },
       webPageNode,
-    ];
+      {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: faqEntityList,
+      }
+    );
+    return nodes;
   }
 
-  return [orgNode, webPageNode];
+  nodes.push(webPageNode);
+
+  // Add BreadcrumbList for all non-root public pages
+  const cleanLabel = params.title.split('|')[0].trim();
+  nodes.push({
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${CANONICAL_ORIGIN}/` },
+      { '@type': 'ListItem', position: 2, name: cleanLabel, item: params.canonicalUrl },
+    ],
+  });
+
+  if (params.slug === '/how-it-works') {
+    nodes.push({
+      '@context': 'https://schema.org',
+      '@type': 'HowTo',
+      name: 'How to Trade EPR Credits in India on ETP – EPR Bazaar',
+      description: params.description,
+      inLanguage: 'en-IN',
+      step: EPR_TRADING_HOWTO_STEPS.map((step, index) => ({
+        '@type': 'HowToStep',
+        position: index + 1,
+        name: step.name,
+        text: step.text,
+      })),
+    });
+  } else if (params.slug === '/market-rates') {
+    nodes.push({
+      '@context': 'https://schema.org',
+      '@type': 'Dataset',
+      name: 'Published India EPR Credit Reference Rates',
+      description: params.description,
+      url: params.canonicalUrl,
+      inLanguage: 'en-IN',
+      spatialCoverage: {
+        '@type': 'Place',
+        name: 'India',
+      },
+      variableMeasured: 'EPR Credit Reference Rate (INR per MT / KG)',
+      creator: { '@id': orgId },
+    });
+  } else if (params.slug === '/buy-credits' || params.slug === '/sell-credits' || params.slug === '/marketplace' || params.slug.startsWith('/category/')) {
+    nodes.push({
+      '@context': 'https://schema.org',
+      '@type': 'Service',
+      name: cleanLabel,
+      serviceType: 'B2B EPR Credit Trading & Compliance Facilitation',
+      description: params.description,
+      provider: { '@id': orgId },
+      areaServed: {
+        '@type': 'Country',
+        name: 'India',
+      },
+      audience: {
+        '@type': 'BusinessAudience',
+        audienceType:
+          params.slug === '/sell-credits'
+            ? 'Authorized Waste Recyclers & EPR Processors in India'
+            : 'PIBOs (Producers, Importers, Brand Owners) & Corporate Buyers in India',
+      },
+    });
+  }
+
+  return nodes;
 }
 
 export function resolveMetadataForPath(
@@ -1203,10 +1375,7 @@ export function renderSitemapIndexXml(
 
 export function renderRobotsTxt(origin = CANONICAL_ORIGIN): string {
   const cleanOrigin = (origin || CANONICAL_ORIGIN).trim().replace(/^http:\/\//i, 'https://').replace(/\/+$/, '');
-  return [
-    'User-agent: *',
-    'Allow: /',
-    'Allow: /assets/',
+  const sharedDisallows = [
     'Disallow: /api/',
     'Disallow: /admin',
     'Disallow: /admin/',
@@ -1223,7 +1392,30 @@ export function renderRobotsTxt(origin = CANONICAL_ORIGIN): string {
     'Disallow: /access-denied',
     'Disallow: /profile-completion',
     'Disallow: /password-reset',
+  ];
+
+  const aiCrawlerBlocks = AI_CRAWLER_USER_AGENTS.flatMap((agent) => [
+    `User-agent: ${agent}`,
+    'Allow: /',
+    'Allow: /llms.txt',
+    'Allow: /llms-full.txt',
+    'Allow: /offer/',
+    'Allow: /category/',
+    ...sharedDisallows,
     '',
+  ]);
+
+  return [
+    'User-agent: *',
+    'Allow: /',
+    'Allow: /assets/',
+    'Allow: /llms.txt',
+    'Allow: /llms-full.txt',
+    ...sharedDisallows,
+    '',
+    '# Generative AI Search & Citation Crawlers (GEO)',
+    ...aiCrawlerBlocks,
+    `# LLMs Context: ${cleanOrigin}/llms.txt`,
     `Sitemap: ${cleanOrigin}/sitemap.xml`,
     '',
   ].join('\n');

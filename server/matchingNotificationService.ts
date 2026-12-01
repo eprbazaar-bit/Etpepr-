@@ -15,6 +15,7 @@ import {
   isRequirementOpenStatus,
   resolveEprCategoryGroup,
 } from '../shared/eprCategories.ts';
+import { resolveRateBreakdown } from '../shared/platformMargin.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -156,6 +157,18 @@ function toRequirementSnapshot(id: string, data: Record<string, unknown>): Requi
   const buyerUid = String(data.buyerUid || '').trim();
   const categoryId = String(data.categoryId || '').trim();
   if (!buyerUid || !categoryId) return null;
+  const unit = String(data.unit || 'MT');
+  const rawMaxRate = Number(data.maxBuyingRate || 0);
+  const displayMaxRate = resolveRateBreakdown(
+    {
+      base_rate: typeof data.base_rate === 'number' ? data.base_rate : undefined,
+      display_rate: typeof data.display_rate === 'number' ? data.display_rate : undefined,
+      platform_margin: typeof data.platform_margin === 'number' ? data.platform_margin : undefined,
+      rate_unit: typeof data.rate_unit === 'string' ? data.rate_unit : unit,
+    },
+    rawMaxRate,
+    unit
+  ).display_rate;
   return {
     id: String(data.id || id),
     buyerUid,
@@ -165,8 +178,8 @@ function toRequirementSnapshot(id: string, data: Record<string, unknown>): Requi
     subcategory: String(data.subcategory || 'Standard'),
     financialYear: String(data.financialYear || ''),
     requiredQty: Number(data.requiredQty || 0),
-    unit: String(data.unit || 'MT'),
-    maxBuyingRate: Number(data.maxBuyingRate || 0),
+    unit,
+    maxBuyingRate: displayMaxRate,
     requiredDate: typeof data.requiredDate === 'string' ? data.requiredDate : undefined,
     status: String(data.status || 'Open'),
   };
@@ -177,6 +190,24 @@ function toRequirementOfferSnapshot(id: string, data: Record<string, unknown>): 
   const buyerUid = String(data.buyerUid || '').trim();
   const sellerUid = String(data.sellerUid || '').trim();
   if (!requirementId || !buyerUid || !sellerUid) return null;
+  const unit = String(data.unit || 'MT');
+  const rawRate = Number(data.rate ?? data.base_rate ?? 0);
+  const displayRate = resolveRateBreakdown(
+    {
+      base_rate: typeof data.base_rate === 'number' ? data.base_rate : undefined,
+      display_rate: typeof data.display_rate === 'number' ? data.display_rate : undefined,
+      platform_margin: typeof data.platform_margin === 'number' ? data.platform_margin : undefined,
+      rate_unit: typeof data.rate_unit === 'string' ? data.rate_unit : unit,
+    },
+    rawRate,
+    unit
+  ).display_rate;
+  const counterRateRaw =
+    data.counter_display_rate !== undefined
+      ? Number(data.counter_display_rate)
+      : data.counterRate !== undefined
+        ? resolveRateBreakdown({}, Number(data.counterRate), unit).display_rate
+        : undefined;
   return {
     id: String(data.id || id),
     requirementId,
@@ -192,12 +223,25 @@ function toRequirementOfferSnapshot(id: string, data: Record<string, unknown>): 
     ),
     subcategory: String(data.subcategory || 'Standard'),
     financialYear: String(data.financialYear || ''),
-    unit: String(data.unit || 'MT'),
-    rate: Number(data.rate || 0),
-    previousRate: data.previousRate !== undefined ? Number(data.previousRate) : undefined,
-    counterRate: data.counterRate !== undefined ? Number(data.counterRate) : undefined,
-    counterBy: data.counterBy === 'buyer' || data.counterBy === 'seller' ? data.counterBy : undefined,
-    counterNote: typeof data.counterNote === 'string' ? data.counterNote : undefined,
+    unit,
+    rate: displayRate,
+    previousRate:
+      data.previousRate !== undefined
+        ? resolveRateBreakdown({}, Number(data.previousRate), unit).display_rate
+        : displayRate,
+    counterRate: counterRateRaw,
+    counterBy:
+      data.counter_by === 'buyer' || data.counter_by === 'seller'
+        ? data.counter_by
+        : data.counterBy === 'buyer' || data.counterBy === 'seller'
+          ? data.counterBy
+          : undefined,
+    counterNote:
+      typeof data.counter_note === 'string'
+        ? data.counter_note
+        : typeof data.counterNote === 'string'
+          ? data.counterNote
+          : undefined,
     quantity: Number(data.quantity || 0),
     validityDate: String(data.validityDate || ''),
     remarks: typeof data.remarks === 'string' ? data.remarks : undefined,

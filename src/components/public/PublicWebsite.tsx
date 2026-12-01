@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Lock,
   Mail,
+  MapPin,
   Menu,
   Minus,
   Phone,
@@ -27,6 +28,7 @@ import { LiveSellerOffersSection } from './LiveSellerOffersSection';
 import { OfferDetailPage } from './OfferDetailPage';
 import { FloatingBuySellBar } from './FloatingBuySellBar';
 import { formatTime, PublicPage } from '../../types';
+import { CORE_EPR_FAQS, PAN_INDIA_INDUSTRIAL_REGIONS } from '../../../shared/geoOptimization';
 
 export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
   const {
@@ -745,6 +747,83 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
               onOpenDisclaimer={() => navigatePublic('disclaimer')}
             />
 
+            {/* Pan-India EPR Trading Coverage & Key Questions */}
+            <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
+              <div>
+                <div className="mb-6">
+                  <h2 className="font-display text-2xl sm:text-[26px] font-bold text-[#0A172A]">
+                    Pan-India EPR Credit Trading Coverage
+                  </h2>
+                  <p className="text-sm text-[#475569] mt-1 max-w-3xl">
+                    Connecting corporate PIBOs and CPCB/SPCB-authorized recyclers across all 28 Indian States and 8 Union Territories with managed trade facilitation from our Kolkata headquarters.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {PAN_INDIA_INDUSTRIAL_REGIONS.map((region) => (
+                    <div
+                      key={region.zone}
+                      className="bg-white border border-[#E2E8F0] rounded-lg p-5 flex flex-col justify-between"
+                    >
+                      <div>
+                        <div className="flex items-center gap-2 text-[#10233F]">
+                          <MapPin className="w-4 h-4 text-[#16A36A] shrink-0" />
+                          <h3 className="font-display text-base font-semibold text-[#0A172A]">{region.zone}</h3>
+                        </div>
+                        <p className="mt-2 text-xs font-medium text-[#334155] leading-relaxed">{region.states}</p>
+                        <p className="mt-2 text-xs text-[#64748B] leading-relaxed">
+                          <span className="font-semibold text-[#475569]">Key Hubs:</span> {region.keyHubs}
+                        </p>
+                      </div>
+                      <p className="mt-3 pt-3 border-t border-[#F1F5F9] text-xs text-[#475569] leading-relaxed">
+                        {region.focus}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
+                  <div>
+                    <h2 className="font-display text-2xl sm:text-[26px] font-bold text-[#0A172A]">
+                      Frequently Asked Questions
+                    </h2>
+                    <p className="text-sm text-[#475569] mt-1">
+                      Direct answers on EPR credit categories, CPCB compliance workflows, and managed settlements across India.
+                    </p>
+                  </div>
+                  <Button variant="secondary" onClick={() => navigatePublic('faq')}>
+                    View All {CORE_EPR_FAQS.length} Questions
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {CORE_EPR_FAQS.slice(0, 4).map((item, idx) => {
+                    const isOpen = openFaqIndex === idx;
+                    return (
+                      <div key={item.q} className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
+                        <button
+                          type="button"
+                          onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                          aria-expanded={isOpen}
+                          className="w-full px-5 py-4 text-left font-display text-sm font-semibold text-[#0A172A] flex items-center justify-between gap-3 cursor-pointer"
+                        >
+                          <span>{item.q}</span>
+                          <span className="font-mono text-[#64748B] shrink-0">{isOpen ? '−' : '+'}</span>
+                        </button>
+                        {isOpen && (
+                          <div className="px-5 pb-4 text-sm text-[#475569] border-t border-[#F1F5F9] pt-3 leading-relaxed">
+                            {item.a}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+
             {/* Bottom CTA */}
             <section className="bg-[#10233F] text-white">
               <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
@@ -1311,31 +1390,24 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
         ) : publicPage === 'faq' ? (
           <section className="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-4">
             <h1 className="font-display text-3xl font-bold text-[#0A172A]">Frequently Asked Questions</h1>
-            {[
-              {
-                q: 'Can buyers and sellers see each other’s contact details or negotiate directly?',
-                a: 'No. EPR Bazaar operates strictly as a managed intermediary. Counterparty identities and private contact details are withheld from both sides, and all offers and counteroffers are coordinated by our facilitators.',
-              },
-              {
-                q: 'Is ETP – EPR Bazaar a government portal or official exchange?',
-                a: 'No. ETP – EPR Bazaar is a private B2B managed marketplace operated by Nyanvi Ecoclean Private Limited.',
-              },
-              {
-                q: 'How do Buyers and Sellers sign in?',
-                a: 'Buyers and Sellers authenticate exclusively via Google Sign-In and complete a mandatory company profile including mobile number, GSTIN, and EPR registration number.',
-              },
-            ].map((item, idx) => (
-              <div key={idx} className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
+            <p className="text-sm text-[#475569]">
+              Authoritative answers about trading Plastic, E-Waste, Battery, Tyre, Used Oil, Paper, Glass, Metal, and ELV EPR credits across India on ETP – EPR Bazaar.
+            </p>
+            {CORE_EPR_FAQS.map((item, idx) => (
+              <div key={item.q} className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
                 <button
                   type="button"
                   onClick={() => setOpenFaqIndex(openFaqIndex === idx ? null : idx)}
-                  className="w-full px-5 py-4 text-left font-display text-sm font-semibold text-[#0A172A] flex items-center justify-between cursor-pointer"
+                  aria-expanded={openFaqIndex === idx}
+                  className="w-full px-5 py-4 text-left font-display text-sm font-semibold text-[#0A172A] flex items-center justify-between gap-3 cursor-pointer"
                 >
                   <span>{item.q}</span>
-                  <span className="font-mono text-[#64748B]">{openFaqIndex === idx ? '−' : '+'}</span>
+                  <span className="font-mono text-[#64748B] shrink-0">{openFaqIndex === idx ? '−' : '+'}</span>
                 </button>
                 {openFaqIndex === idx && (
-                  <div className="px-5 pb-4 text-sm text-[#475569] border-t border-[#F1F5F9] pt-3">{item.a}</div>
+                  <div className="px-5 pb-4 text-sm text-[#475569] border-t border-[#F1F5F9] pt-3 leading-relaxed">
+                    {item.a}
+                  </div>
                 )}
               </div>
             ))}

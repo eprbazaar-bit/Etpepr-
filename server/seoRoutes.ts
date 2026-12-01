@@ -28,6 +28,14 @@ import {
   buildOfferSitemapXmlEntries,
 } from '../shared/sellerOffers.ts';
 import type { SellerOfferBase } from '../shared/sellerOffers.ts';
+import {
+  buildCrawlerNoscriptHtml,
+  buildLlmsFullTxt,
+  buildLlmsTxt,
+  buildOfferCrawlerNoscriptHtml,
+  INDIA_HQ_GEO,
+  resolveIndianStateGeo,
+} from '../shared/geoOptimization.ts';
 import { getAdminDb, getFirebaseAdminState } from './firebaseAdmin.ts';
 
 export interface SeoCatalogSnapshot {
@@ -402,6 +410,33 @@ export function generateRobotsTxt(baseUrl = CANONICAL_ORIGIN): string {
   return renderRobotsTxt(baseUrl);
 }
 
+export function generateLlmsTxtFromSnapshot(
+  snapshot: SeoCatalogSnapshot,
+  activeOffers: SellerOfferBase[] = [],
+  origin = CANONICAL_ORIGIN
+): string {
+  return buildLlmsTxt({
+    origin,
+    pages: snapshot.pages,
+    categories: snapshot.categories,
+    activeOffers,
+  });
+}
+
+export function generateLlmsFullTxtFromSnapshot(
+  snapshot: SeoCatalogSnapshot,
+  activeOffers: SellerOfferBase[] = [],
+  origin = CANONICAL_ORIGIN
+): string {
+  return buildLlmsFullTxt({
+    origin,
+    pages: snapshot.pages,
+    categories: snapshot.categories,
+    activeOffers,
+    lastUpdatedIso: snapshot.lastUpdatedIso,
+  });
+}
+
 function escapeAttr(val: string): string {
   return escapeXml(val);
 }
@@ -420,11 +455,30 @@ export function injectSeoIntoHtml(
   snapshot: SeoCatalogSnapshot
 ): string {
   const meta = resolveHtmlRouteMetadata(reqPath, snapshot);
+  const isIndexable = meta.robots === 'index, follow';
+  const cleanOrigin = CANONICAL_ORIGIN.replace(/\/+$/, '');
   const titleTag = `<title>${escapeXml(meta.seoTitle)}</title>`;
   const seoHeadBlock = [
     `<meta name="description" content="${escapeAttr(meta.metaDescription)}" />`,
     `<meta name="robots" content="${escapeAttr(meta.robots)}" />`,
+    ...(isIndexable
+      ? [
+          `<meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />`,
+          `<meta name="geo.region" content="${INDIA_HQ_GEO.countryCode}" />`,
+          `<meta name="geo.placename" content="${INDIA_HQ_GEO.addressLocality}, ${INDIA_HQ_GEO.addressRegion}, India" />`,
+          `<meta name="geo.position" content="${INDIA_HQ_GEO.latitude};${INDIA_HQ_GEO.longitude}" />`,
+          `<meta name="ICBM" content="${INDIA_HQ_GEO.latitude}, ${INDIA_HQ_GEO.longitude}" />`,
+        ]
+      : []),
     `<link rel="canonical" href="${escapeAttr(meta.canonicalUrl)}" />`,
+    ...(isIndexable
+      ? [
+          `<link rel="alternate" hreflang="en-IN" href="${escapeAttr(meta.canonicalUrl)}" />`,
+          `<link rel="alternate" hreflang="x-default" href="${escapeAttr(meta.canonicalUrl)}" />`,
+          `<link rel="alternate" type="text/plain" title="LLMs Context" href="${escapeAttr(`${cleanOrigin}/llms.txt`)}" />`,
+        ]
+      : []),
+    `<meta property="og:locale" content="en_IN" />`,
     `<meta property="og:title" content="${escapeAttr(meta.ogTitle)}" />`,
     `<meta property="og:description" content="${escapeAttr(meta.ogDescription)}" />`,
     `<meta property="og:type" content="${escapeAttr(meta.ogType)}" />`,
@@ -450,12 +504,27 @@ export function injectSeoIntoHtml(
   updated = updated
     .replace(/<meta[^>]+name=["']description["'][^>]*>\s*/gi, '')
     .replace(/<meta[^>]+name=["']robots["'][^>]*>\s*/gi, '')
+    .replace(/<meta[^>]+name=["']googlebot["'][^>]*>\s*/gi, '')
+    .replace(/<meta[^>]+name=["']geo\.[^"']+["'][^>]*>\s*/gi, '')
+    .replace(/<meta[^>]+name=["']ICBM["'][^>]*>\s*/gi, '')
     .replace(/<link[^>]+rel=["']canonical["'][^>]*>\s*/gi, '')
+    .replace(/<link[^>]+rel=["']alternate["'][^>]+(?:hreflang|llms\.txt)[^>]*>\s*/gi, '')
     .replace(/<meta[^>]+property=["']og:[^"']+["'][^>]*>\s*/gi, '')
     .replace(/<meta[^>]+name=["']twitter:[^"']+["'][^>]*>\s*/gi, '')
-    .replace(/<script[^>]+id=["']epr-seo-jsonld["'][^>]*>[\s\S]*?<\/script>\s*/gi, '');
+    .replace(/<script[^>]+id=["']epr-seo-jsonld["'][^>]*>[\s\S]*?<\/script>\s*/gi, '')
+    .replace(/<noscript[^>]+id=["']epr-geo-snapshot["'][^>]*>[\s\S]*?<\/noscript>\s*/gi, '');
 
   updated = updated.replace('</head>', () => `    ${seoHeadBlock}\n  </head>`);
+  if (isIndexable) {
+    const noscriptHtml = buildCrawlerNoscriptHtml({
+      slug: normalizeSlug(reqPath),
+      title: meta.seoTitle,
+      description: meta.metaDescription,
+      canonicalUrl: meta.canonicalUrl,
+      categories: snapshot.categories,
+    });
+    updated = updated.replace('</body>', () => `    ${noscriptHtml}\n  </body>`);
+  }
   return updated;
 }
 
@@ -467,17 +536,39 @@ export function injectOfferSeoIntoHtml(
 ): string {
   const canonicalOrigin = options?.canonicalOrigin || CANONICAL_ORIGIN;
   const mediaOrigin = options?.mediaOrigin || canonicalOrigin;
+  const cleanOrigin = canonicalOrigin.replace(/\/+$/, '');
   const meta = buildOfferSeoMetadata(offer, offerId, canonicalOrigin);
-  const ogImageUrl =
-    offer && meta.robots === 'index, follow'
-      ? `${mediaOrigin.replace(/\/+$/, '')}/api/offers/${encodeURIComponent(offerId.trim())}/og-image.png`
-      : meta.ogImage;
+  const isIndexable = Boolean(offer && meta.robots === 'index, follow');
+  const ogImageUrl = isIndexable
+    ? `${mediaOrigin.replace(/\/+$/, '')}/api/offers/${encodeURIComponent(offerId.trim())}/og-image.png`
+    : meta.ogImage;
+  const stateGeo = resolveIndianStateGeo(offer?.state);
+  const geoPlaceName = offer
+    ? `${offer.city}, ${offer.state}, India`
+    : `${INDIA_HQ_GEO.addressLocality}, ${INDIA_HQ_GEO.addressRegion}, India`;
 
   const titleTag = `<title>${escapeXml(meta.seoTitle)}</title>`;
   const seoHeadBlock = [
     `<meta name="description" content="${escapeAttr(meta.metaDescription)}" />`,
     `<meta name="robots" content="${escapeAttr(meta.robots)}" />`,
+    ...(isIndexable
+      ? [
+          `<meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />`,
+          `<meta name="geo.region" content="${escapeAttr(stateGeo.isoRegion)}" />`,
+          `<meta name="geo.placename" content="${escapeAttr(geoPlaceName)}" />`,
+          `<meta name="geo.position" content="${stateGeo.latitude};${stateGeo.longitude}" />`,
+          `<meta name="ICBM" content="${stateGeo.latitude}, ${stateGeo.longitude}" />`,
+        ]
+      : []),
     `<link rel="canonical" href="${escapeAttr(meta.canonicalUrl)}" />`,
+    ...(isIndexable
+      ? [
+          `<link rel="alternate" hreflang="en-IN" href="${escapeAttr(meta.canonicalUrl)}" />`,
+          `<link rel="alternate" hreflang="x-default" href="${escapeAttr(meta.canonicalUrl)}" />`,
+          `<link rel="alternate" type="text/plain" title="LLMs Context" href="${escapeAttr(`${cleanOrigin}/llms.txt`)}" />`,
+        ]
+      : []),
+    `<meta property="og:locale" content="en_IN" />`,
     `<meta property="og:title" content="${escapeAttr(meta.ogTitle)}" />`,
     `<meta property="og:description" content="${escapeAttr(meta.ogDescription)}" />`,
     `<meta property="og:type" content="${escapeAttr(meta.ogType)}" />`,
@@ -507,12 +598,21 @@ export function injectOfferSeoIntoHtml(
   updated = updated
     .replace(/<meta[^>]+name=["']description["'][^>]*>\s*/gi, '')
     .replace(/<meta[^>]+name=["']robots["'][^>]*>\s*/gi, '')
+    .replace(/<meta[^>]+name=["']googlebot["'][^>]*>\s*/gi, '')
+    .replace(/<meta[^>]+name=["']geo\.[^"']+["'][^>]*>\s*/gi, '')
+    .replace(/<meta[^>]+name=["']ICBM["'][^>]*>\s*/gi, '')
     .replace(/<link[^>]+rel=["']canonical["'][^>]*>\s*/gi, '')
+    .replace(/<link[^>]+rel=["']alternate["'][^>]+(?:hreflang|llms\.txt)[^>]*>\s*/gi, '')
     .replace(/<meta[^>]+property=["']og:[^"']+["'][^>]*>\s*/gi, '')
     .replace(/<meta[^>]+name=["']twitter:[^"']+["'][^>]*>\s*/gi, '')
-    .replace(/<script[^>]+id=["']epr-seo-jsonld["'][^>]*>[\s\S]*?<\/script>\s*/gi, '');
+    .replace(/<script[^>]+id=["']epr-seo-jsonld["'][^>]*>[\s\S]*?<\/script>\s*/gi, '')
+    .replace(/<noscript[^>]+id=["']epr-geo-snapshot["'][^>]*>[\s\S]*?<\/noscript>\s*/gi, '');
 
   updated = updated.replace('</head>', () => `    ${seoHeadBlock}\n  </head>`);
+  if (isIndexable && offer) {
+    const noscriptHtml = buildOfferCrawlerNoscriptHtml(offer, canonicalOrigin);
+    updated = updated.replace('</body>', () => `    ${noscriptHtml}\n  </body>`);
+  }
   return updated;
 }
 

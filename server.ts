@@ -33,6 +33,8 @@ import {
   createFirestoreSeoStore,
   generateAdminSeoSuggestion,
   generateCategoriesSitemapFromSnapshot,
+  generateLlmsFullTxtFromSnapshot,
+  generateLlmsTxtFromSnapshot,
   generateOffersSitemapXml,
   generatePagesSitemapFromSnapshot,
   generateRobotsTxt,
@@ -294,6 +296,43 @@ export function createApiApp(deps?: ServerDeps): Express {
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=3600');
     res.send(generateRobotsTxt(CANONICAL_ORIGIN));
+  });
+
+  const handleLlmsTxt = async (_req: Request, res: Response) => {
+    try {
+      const [snapshot, activeOffers] = await Promise.all([
+        loadSeoCatalogSnapshot({
+          customStore: deps?.getSeoStore?.(),
+        }),
+        listPublicActiveOffersForServer(deps?.getOfferStore?.()),
+      ]);
+      res.status(200);
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=300, must-revalidate');
+      res.send(generateLlmsTxtFromSnapshot(snapshot, activeOffers, CANONICAL_ORIGIN));
+    } catch (err) {
+      res.status(500).type('text/plain').send(err instanceof Error ? err.message : 'Unable to render llms.txt.');
+    }
+  };
+
+  app.get('/llms.txt', handleLlmsTxt);
+  app.get('/.well-known/llms.txt', handleLlmsTxt);
+
+  app.get('/llms-full.txt', async (_req: Request, res: Response) => {
+    try {
+      const [snapshot, activeOffers] = await Promise.all([
+        loadSeoCatalogSnapshot({
+          customStore: deps?.getSeoStore?.(),
+        }),
+        listPublicActiveOffersForServer(deps?.getOfferStore?.()),
+      ]);
+      res.status(200);
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=300, must-revalidate');
+      res.send(generateLlmsFullTxtFromSnapshot(snapshot, activeOffers, CANONICAL_ORIGIN));
+    } catch (err) {
+      res.status(500).type('text/plain').send(err instanceof Error ? err.message : 'Unable to render llms-full.txt.');
+    }
   });
 
   app.get('/api/seo/summary', async (_req: Request, res: Response) => {
