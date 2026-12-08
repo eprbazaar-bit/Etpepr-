@@ -221,7 +221,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
         <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-3 lg:gap-8">
           <LogoMark onClick={() => navigatePublic('home')} />
 
-          <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-[#475569]">
+          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-[#475569]">
             {navItems.map((item) => (
               <button
                 key={item.page}
@@ -236,6 +236,15 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                 {item.label}
               </button>
             ))}
+            <a
+              href="https://eprbazaar.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#16A36A] bg-[#F0FDF4] text-[#15803D] hover:bg-[#16A36A] hover:text-white font-semibold text-xs tracking-wide transition-colors"
+            >
+              <span>EPRBAZAAR.COM</span>
+              <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+            </a>
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
@@ -282,6 +291,16 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
               </button>
             ))}
             <div className="pt-3 mt-2 border-t border-[#E2E8F0] space-y-2.5 pb-1">
+              <a
+                href="https://eprbazaar.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileMenuOpen(false)}
+                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-[#16A36A] bg-[#F0FDF4] text-[#15803D] hover:bg-[#16A36A] hover:text-white font-semibold text-sm tracking-wide transition-colors"
+              >
+                <span>EPRBAZAAR.COM</span>
+                <ExternalLink className="w-4 h-4 shrink-0" />
+              </a>
               <PWAInstallButton variant="mobile-menu" />
               {role !== 'public' ? (
                 <Button
@@ -1582,6 +1601,17 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
               +91 7439103014
             </a>
             <div className="font-mono text-[#94A3B8]">https://etp.eprbazaar.com</div>
+            <div className="pt-1.5">
+              <a
+                href="https://eprbazaar.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#16A36A] hover:bg-[#15803D] text-white font-semibold text-xs tracking-wide transition-colors shadow-sm"
+              >
+                <span>EPRBAZAAR.COM</span>
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+              </a>
+            </div>
             <a
               href={CHATGPT_BRAND_URL}
               target="_blank"
