@@ -3,6 +3,7 @@ import {
   CORE_EPR_FAQS,
   EPR_TRADING_HOWTO_STEPS,
   INDIA_HQ_GEO,
+  OFFICIAL_SAME_AS_URLS,
 } from './geoOptimization.ts';
 import { APPROVED_EPR_CATEGORIES } from './platformMargin.ts';
 
@@ -610,6 +611,7 @@ export function buildStructuredDataForRoute(params: {
     legalName: OPERATOR_LEGAL_NAME,
     alternateName: SITE_BRAND_NAME,
     url: `${CANONICAL_ORIGIN}/`,
+    sameAs: [...OFFICIAL_SAME_AS_URLS],
     logo: {
       '@type': 'ImageObject',
       url: DEFAULT_OG_IMAGE_URL,

@@ -45,6 +45,8 @@ function formatValidityDateForGeo(validityDate: string): string {
 export const GEO_CANONICAL_ORIGIN = 'https://etp.eprbazaar.com';
 export const GEO_SITE_BRAND_NAME = 'ETP – EPR Bazaar';
 export const GEO_OPERATOR_LEGAL_NAME = 'NYANVI ECOCLEAN PRIVATE LIMITED';
+export const CHATGPT_BRAND_URL = 'https://chatgpt.com/b/epr-bazaar';
+export const OFFICIAL_SAME_AS_URLS = [CHATGPT_BRAND_URL] as const;
 
 export const INDIA_HQ_GEO = {
   streetAddress: 'Park Street Area',
@@ -280,6 +282,7 @@ export function buildLlmsTxt(options: {
     `- Regulatory Status: Independent private B2B marketplace (not a CPCB/SPCB government portal)`,
     `- Supported EPR Categories: ${APPROVED_EPR_CATEGORIES.join(', ')}`,
     `- Contact Desk: ${INDIA_HQ_GEO.email} | ${INDIA_HQ_GEO.telephone}`,
+    `- ChatGPT Official Page: ${CHATGPT_BRAND_URL}`,
     `- Comprehensive AI Reference: ${origin}/llms-full.txt`,
     `- XML Sitemap: ${origin}/sitemap.xml`,
     '',
@@ -418,7 +421,7 @@ export function buildCrawlerNoscriptHtml(options: {
   }
 
   sections.push(
-    `<nav aria-label="Key Links"><a href="${GEO_CANONICAL_ORIGIN}/">Home</a> | <a href="${GEO_CANONICAL_ORIGIN}/marketplace">Marketplace</a> | <a href="${GEO_CANONICAL_ORIGIN}/market-rates">Market Rates</a> | <a href="${GEO_CANONICAL_ORIGIN}/buy-credits">Buy EPR Credits</a> | <a href="${GEO_CANONICAL_ORIGIN}/sell-credits">Sell EPR Credits</a> | <a href="${GEO_CANONICAL_ORIGIN}/faq">FAQ</a> | <a href="${GEO_CANONICAL_ORIGIN}/llms.txt">LLMs Summary</a></nav>`,
+    `<nav aria-label="Key Links"><a href="${GEO_CANONICAL_ORIGIN}/">Home</a> | <a href="${GEO_CANONICAL_ORIGIN}/marketplace">Marketplace</a> | <a href="${GEO_CANONICAL_ORIGIN}/market-rates">Market Rates</a> | <a href="${GEO_CANONICAL_ORIGIN}/buy-credits">Buy EPR Credits</a> | <a href="${GEO_CANONICAL_ORIGIN}/sell-credits">Sell EPR Credits</a> | <a href="${GEO_CANONICAL_ORIGIN}/faq">FAQ</a> | <a href="${GEO_CANONICAL_ORIGIN}/llms.txt">LLMs Summary</a> | <a href="${CHATGPT_BRAND_URL}">EPR Bazaar on ChatGPT</a></nav>`,
     `</article>`
   );
 

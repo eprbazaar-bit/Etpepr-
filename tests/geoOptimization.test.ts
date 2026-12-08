@@ -12,7 +12,12 @@ import type { OfferReadStore } from '../server/offerService.ts';
 import { CANONICAL_ORIGIN, DEFAULT_PUBLIC_SEO_PAGES } from '../shared/seoEngine.ts';
 import type { CategorySeoInput } from '../shared/seoEngine.ts';
 import type { SellerOfferBase } from '../shared/sellerOffers.ts';
-import { CORE_EPR_FAQS, INDIA_HQ_GEO, resolveIndianStateGeo } from '../shared/geoOptimization.ts';
+import {
+  CHATGPT_BRAND_URL,
+  CORE_EPR_FAQS,
+  INDIA_HQ_GEO,
+  resolveIndianStateGeo,
+} from '../shared/geoOptimization.ts';
 
 function getFutureDateIso(daysAhead = 30): string {
   const dt = new Date(Date.now() + daysAhead * 24 * 60 * 60 * 1000);
@@ -159,6 +164,7 @@ test('GEO HTTP endpoints: /llms.txt, /.well-known/llms.txt, and /llms-full.txt e
     assert.ok(llmsText.includes('NYANVI ECOCLEAN PRIVATE LIMITED'));
     assert.ok(llmsText.includes(INDIA_HQ_GEO.cin));
     assert.ok(llmsText.includes(`${CANONICAL_ORIGIN}/llms-full.txt`));
+    assert.ok(llmsText.includes(CHATGPT_BRAND_URL));
     assert.ok(llmsText.includes('Plastic, E-Waste, Battery, Tyre, Used Oil, Paper, Glass, Metal, ELV'));
 
     // Live active offer uses display_rate (7.60/KG), never base_rate (7.50) or margin internals
@@ -245,8 +251,10 @@ test('injectSeoIntoHtml emits India geo meta tags, hreflang, rich JSON-LD entity
   const orgNode = homeGraph.find((n) => n['@type'] === 'Organization');
   const faqNode = homeGraph.find((n) => n['@type'] === 'FAQPage');
   assert.ok(orgNode, 'Organization schema node must exist');
+  assert.ok(Array.isArray(orgNode.sameAs) && orgNode.sameAs.includes(CHATGPT_BRAND_URL));
   assert.equal((orgNode.geo as Record<string, unknown>)['@type'], 'GeoCoordinates');
   assert.equal((orgNode.areaServed as Record<string, unknown>).name, 'India');
+  assert.ok(homeHtml.includes(CHATGPT_BRAND_URL));
   assert.ok(faqNode, 'FAQPage schema node must exist on homepage');
   assert.equal((faqNode.mainEntity as unknown[]).length, CORE_EPR_FAQS.length);
 

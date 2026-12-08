@@ -6,6 +6,7 @@ import {
   Building2,
   CheckCircle2,
   ChevronRight,
+  ExternalLink,
   Lock,
   Mail,
   MapPin,
@@ -28,7 +29,7 @@ import { LiveSellerOffersSection } from './LiveSellerOffersSection';
 import { OfferDetailPage } from './OfferDetailPage';
 import { FloatingBuySellBar } from './FloatingBuySellBar';
 import { formatTime, PublicPage } from '../../types';
-import { CORE_EPR_FAQS, PAN_INDIA_INDUSTRIAL_REGIONS } from '../../../shared/geoOptimization';
+import { CHATGPT_BRAND_URL, CORE_EPR_FAQS, PAN_INDIA_INDUSTRIAL_REGIONS } from '../../../shared/geoOptimization';
 
 export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
   const {
@@ -1306,6 +1307,15 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                       <Phone className="w-4 h-4 text-[#10233F] shrink-0" />
                       <span className="font-mono">+91 7439103014</span>
                     </a>
+                    <a
+                      href={CHATGPT_BRAND_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2 py-1 text-[#0A172A] hover:text-[#16A36A] transition-colors"
+                    >
+                      <ExternalLink className="w-4 h-4 text-[#10233F] shrink-0" />
+                      <span className="font-medium">EPR Bazaar on ChatGPT</span>
+                    </a>
                   </div>
                 </div>
               </div>
@@ -1572,12 +1582,29 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
               +91 7439103014
             </a>
             <div className="font-mono text-[#94A3B8]">https://etp.eprbazaar.com</div>
+            <a
+              href={CHATGPT_BRAND_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 font-mono text-white hover:text-[#4ADE80] pt-1 transition-colors"
+            >
+              <span>EPR Bazaar on ChatGPT</span>
+              <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+            </a>
             <PWAInstallButton variant="footer" />
           </div>
         </div>
         <div className="border-t border-white/10 py-4 px-4 sm:px-6 lg:px-8 max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#94A3B8]">
           <span>© 2026 NYANVI ECOCLEAN PRIVATE LIMITED. All rights reserved.</span>
           <div className="flex flex-wrap items-center gap-4">
+            <a
+              href={CHATGPT_BRAND_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-white transition-colors"
+            >
+              ChatGPT
+            </a>
             <a
               href="/sitemap.xml"
               target="_blank"
