@@ -46,7 +46,13 @@ export const GEO_CANONICAL_ORIGIN = 'https://etp.eprbazaar.com';
 export const GEO_SITE_BRAND_NAME = 'ETP – EPR Bazaar';
 export const GEO_OPERATOR_LEGAL_NAME = 'NYANVI ECOCLEAN PRIVATE LIMITED';
 export const CHATGPT_BRAND_URL = 'https://chatgpt.com/b/epr-bazaar';
-export const OFFICIAL_SAME_AS_URLS = [CHATGPT_BRAND_URL] as const;
+export const LINKEDIN_COMPANY_URL = 'https://in.linkedin.com/company/eprbazaar';
+export const YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/@Eprbazaar';
+export const OFFICIAL_SAME_AS_URLS = [
+  CHATGPT_BRAND_URL,
+  LINKEDIN_COMPANY_URL,
+  YOUTUBE_CHANNEL_URL,
+] as const;
 
 export const INDIA_HQ_GEO = {
   streetAddress: 'Park Street Area',
@@ -283,6 +289,8 @@ export function buildLlmsTxt(options: {
     `- Supported EPR Categories: ${APPROVED_EPR_CATEGORIES.join(', ')}`,
     `- Contact Desk: ${INDIA_HQ_GEO.email} | ${INDIA_HQ_GEO.telephone}`,
     `- ChatGPT Official Page: ${CHATGPT_BRAND_URL}`,
+    `- LinkedIn Official Page: ${LINKEDIN_COMPANY_URL}`,
+    `- YouTube Official Channel: ${YOUTUBE_CHANNEL_URL}`,
     `- Comprehensive AI Reference: ${origin}/llms-full.txt`,
     `- XML Sitemap: ${origin}/sitemap.xml`,
     '',

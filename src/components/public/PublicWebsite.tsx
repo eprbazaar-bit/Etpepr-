@@ -29,11 +29,18 @@ import { LiveSellerOffersSection } from './LiveSellerOffersSection';
 import { OfferDetailPage } from './OfferDetailPage';
 import { FloatingBuySellBar } from './FloatingBuySellBar';
 import { formatTime, PublicPage } from '../../types';
-import { CHATGPT_BRAND_URL, CORE_EPR_FAQS, PAN_INDIA_INDUSTRIAL_REGIONS } from '../../../shared/geoOptimization';
+import {
+  CHATGPT_BRAND_URL,
+  CORE_EPR_FAQS,
+  LINKEDIN_COMPANY_URL,
+  PAN_INDIA_INDUSTRIAL_REGIONS,
+  YOUTUBE_CHANNEL_URL,
+} from '../../../shared/geoOptimization';
 
 export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
   const {
     role,
+    authUser,
     connectionError,
     permissionError,
     publicPage,
@@ -51,10 +58,16 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
     navigatePublic,
     navigateToOffer,
     returnToPortalDashboard,
+    signInGoogleForRole,
     addToast,
   } = useMarketplace();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [heroCardTab, setHeroCardTab] = useState<'rates' | 'auth'>('rates');
+  const [heroAuthMode, setHeroAuthMode] = useState<'login' | 'signup'>('login');
+  const [heroAuthRole, setHeroAuthRole] = useState<'buyer' | 'seller'>('buyer');
+  const [heroAuthLoading, setHeroAuthLoading] = useState(false);
+  const [heroAuthError, setHeroAuthError] = useState('');
   const [marketSearch, setMarketSearch] = useState('');
   const [marketCategoryFilter, setMarketCategoryFilter] = useState('ALL');
   const [marketFyFilter, setMarketFyFilter] = useState('ALL');
@@ -63,6 +76,20 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
   const [contactForm, setContactForm] = useState({ name: '', company: '', email: '', phone: '', role: 'Buyer', message: '' });
   const [contactSubmitted, setContactSubmitted] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+
+  const handleHeroGoogleAuth = async (target: 'buyer' | 'seller') => {
+    setHeroAuthError('');
+    setHeroAuthLoading(true);
+    try {
+      await signInGoogleForRole(target);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Google Sign-In failed.';
+      setHeroAuthError(msg);
+      addToast({ type: 'error', title: 'Authentication Failed', description: msg });
+    } finally {
+      setHeroAuthLoading(false);
+    }
+  };
 
   const selectedCategory = categories.find((c) => c.id === selectedCategoryId) || categories[0];
   const selectedCatSubcategories = subcategories.filter((s) => s.categoryId === selectedCategory?.id);
@@ -412,81 +439,75 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                     </div>
                   </div>
 
-                  {/* Official Published EPR Reference Rates Snapshot */}
+                  {/* Official Published EPR Reference Rates Snapshot + Quick Login / Sign Up */}
                   <div className="lg:col-span-6">
                     <div className="h-full bg-[#0A172A] text-white rounded-xl sm:rounded-lg border border-[#1E3A8A]/40 p-4 sm:p-6 flex flex-col justify-between shadow-sm">
-                      <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 sm:pb-4 border-b border-white/10">
+                      <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 sm:pb-4 border-b border-white/10">
                         <div>
                           <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#94A3B8]">
-                            Official Desk Schedule
+                            {heroCardTab === 'rates' ? 'Official Desk Schedule' : 'Trading Portal Access'}
                           </div>
                           <div className="text-sm font-semibold text-white mt-0.5">
-                            Published EPR Reference Rates
+                            {heroCardTab === 'rates'
+                              ? 'Published EPR Reference Rates'
+                              : role !== 'public'
+                              ? 'Active Trading Session'
+                              : heroAuthMode === 'login'
+                              ? 'Buyer & Seller Login'
+                              : 'Create Corporate Trading Account'}
                           </div>
+                        </div>
+
+                        <div
+                          className="inline-flex items-center rounded-lg bg-white/5 border border-white/10 p-1 text-xs"
+                          role="tablist"
+                          aria-label="Desk Schedule or Account Access"
+                        >
+                          <button
+                            type="button"
+                            role="tab"
+                            aria-selected={heroCardTab === 'rates'}
+                            onClick={() => setHeroCardTab('rates')}
+                            className={`px-2.5 py-1.5 rounded-md font-medium transition-colors cursor-pointer ${
+                              heroCardTab === 'rates'
+                                ? 'bg-white text-[#0A172A] font-semibold shadow-sm'
+                                : 'text-[#CBD5E1] hover:text-white'
+                            }`}
+                          >
+                            Published Rates
+                          </button>
+                          <button
+                            type="button"
+                            role="tab"
+                            aria-selected={heroCardTab === 'auth'}
+                            onClick={() => {
+                              setHeroAuthError('');
+                              setHeroCardTab('auth');
+                            }}
+                            className={`px-2.5 py-1.5 rounded-md font-medium transition-colors cursor-pointer ${
+                              heroCardTab === 'auth'
+                                ? 'bg-[#16A36A] text-white font-semibold shadow-sm'
+                                : 'text-[#4ADE80] hover:text-white'
+                            }`}
+                          >
+                            {role !== 'public' ? 'My Account' : 'Login / Sign Up'}
+                          </button>
                         </div>
                       </div>
 
-                      {approvedRates.length === 0 ? (
-                        <div className="my-8 sm:my-10 text-center space-y-2">
-                          <div className="text-sm font-semibold text-white">No reference rates published yet</div>
-                          <p className="text-xs text-[#94A3B8] max-w-sm mx-auto">
-                            Approved category reference rates appear here automatically once published by EPR Bazaar.
-                          </p>
-                        </div>
-                      ) : (
+                      {heroCardTab === 'rates' ? (
                         <>
-                          {/* Mobile Compact Touch List */}
-                          <div className="sm:hidden my-2 divide-y divide-white/10">
-                            {approvedRates.slice(0, 6).map((rate) => {
-                              const TrendIcon =
-                                rate.trend === 'Up'
-                                  ? ArrowUpRight
-                                  : rate.trend === 'Down'
-                                  ? ArrowDownRight
-                                  : Minus;
-                              const trendColor =
-                                rate.trend === 'Up'
-                                  ? 'text-[#4ADE80]'
-                                  : rate.trend === 'Down'
-                                  ? 'text-[#FDA4AF]'
-                                  : 'text-[#CBD5E1]';
-                              return (
-                                <button
-                                  key={rate.id}
-                                  type="button"
-                                  onClick={() => navigatePublic('category-details', rate.categoryId)}
-                                  className="w-full py-3 flex items-center justify-between gap-3 text-left active:bg-white/5 transition-colors cursor-pointer"
-                                >
-                                  <div className="min-w-0">
-                                    <div className="text-sm font-medium text-white truncate">{rate.categoryName}</div>
-                                    <div className="text-[11px] font-mono text-[#94A3B8] mt-0.5">{rate.financialYear}</div>
-                                  </div>
-                                  <div className="text-right shrink-0">
-                                    <div className="font-mono text-sm font-semibold text-[#4ADE80] tabular-nums">
-                                      {formatINR(rate.rate)}/{rate.unit}
-                                    </div>
-                                    <div className={`inline-flex items-center justify-end gap-0.5 text-[11px] ${trendColor}`}>
-                                      <TrendIcon className="w-3 h-3" />
-                                      <span>{rate.trend || 'Stable'}</span>
-                                    </div>
-                                  </div>
-                                </button>
-                              );
-                            })}
-                          </div>
-
-                          {/* Tablet & Desktop Table */}
-                          <div className="hidden sm:block my-4 overflow-x-auto">
-                            <table className="w-full text-left border-collapse">
-                              <thead>
-                                <tr className="text-[10px] uppercase tracking-[0.06em] text-[#94A3B8] border-b border-white/10">
-                                  <th className="py-2 pr-2 font-semibold">Category</th>
-                                  <th className="py-2 px-2 font-semibold">FY</th>
-                                  <th className="py-2 px-2 font-semibold text-right">Published Rate</th>
-                                  <th className="py-2 pl-2 font-semibold text-right">Trend</th>
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y divide-white/10 text-xs font-mono tabular-nums">
+                          {approvedRates.length === 0 ? (
+                            <div className="my-8 sm:my-10 text-center space-y-2">
+                              <div className="text-sm font-semibold text-white">No reference rates published yet</div>
+                              <p className="text-xs text-[#94A3B8] max-w-sm mx-auto">
+                                Approved category reference rates appear here automatically once published by EPR Bazaar.
+                              </p>
+                            </div>
+                          ) : (
+                            <>
+                              {/* Mobile Compact Touch List */}
+                              <div className="sm:hidden my-2 divide-y divide-white/10">
                                 {approvedRates.slice(0, 6).map((rate) => {
                                   const TrendIcon =
                                     rate.trend === 'Up'
@@ -501,41 +522,286 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                                       ? 'text-[#FDA4AF]'
                                       : 'text-[#CBD5E1]';
                                   return (
-                                    <tr
+                                    <button
                                       key={rate.id}
+                                      type="button"
                                       onClick={() => navigatePublic('category-details', rate.categoryId)}
-                                      className="hover:bg-white/5 cursor-pointer transition-colors"
+                                      className="w-full py-3 flex items-center justify-between gap-3 text-left active:bg-white/5 transition-colors cursor-pointer"
                                     >
-                                      <td className="py-2.5 pr-2 font-sans font-medium text-white">{rate.categoryName}</td>
-                                      <td className="py-2.5 px-2 text-[#CBD5E1]">{rate.financialYear}</td>
-                                      <td className="py-2.5 px-2 text-right font-semibold text-[#4ADE80]">
-                                        {formatINR(rate.rate)}/{rate.unit}
-                                      </td>
-                                      <td className={`py-2.5 pl-2 text-right ${trendColor}`}>
-                                        <span className="inline-flex items-center justify-end gap-1 font-sans text-[11px]">
-                                          <TrendIcon className="w-3.5 h-3.5" />
-                                          {rate.trend || 'Stable'}
-                                        </span>
-                                      </td>
-                                    </tr>
+                                      <div className="min-w-0">
+                                        <div className="text-sm font-medium text-white truncate">{rate.categoryName}</div>
+                                        <div className="text-[11px] font-mono text-[#94A3B8] mt-0.5">{rate.financialYear}</div>
+                                      </div>
+                                      <div className="text-right shrink-0">
+                                        <div className="font-mono text-sm font-semibold text-[#4ADE80] tabular-nums">
+                                          {formatINR(rate.rate)}/{rate.unit}
+                                        </div>
+                                        <div className={`inline-flex items-center justify-end gap-0.5 text-[11px] ${trendColor}`}>
+                                          <TrendIcon className="w-3 h-3" />
+                                          <span>{rate.trend || 'Stable'}</span>
+                                        </div>
+                                      </div>
+                                    </button>
                                   );
                                 })}
-                              </tbody>
-                            </table>
+                              </div>
+
+                              {/* Tablet & Desktop Table */}
+                              <div className="hidden sm:block my-4 overflow-x-auto">
+                                <table className="w-full text-left border-collapse">
+                                  <thead>
+                                    <tr className="text-[10px] uppercase tracking-[0.06em] text-[#94A3B8] border-b border-white/10">
+                                      <th className="py-2 pr-2 font-semibold">Category</th>
+                                      <th className="py-2 px-2 font-semibold">FY</th>
+                                      <th className="py-2 px-2 font-semibold text-right">Published Rate</th>
+                                      <th className="py-2 pl-2 font-semibold text-right">Trend</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-white/10 text-xs font-mono tabular-nums">
+                                    {approvedRates.slice(0, 6).map((rate) => {
+                                      const TrendIcon =
+                                        rate.trend === 'Up'
+                                          ? ArrowUpRight
+                                          : rate.trend === 'Down'
+                                          ? ArrowDownRight
+                                          : Minus;
+                                      const trendColor =
+                                        rate.trend === 'Up'
+                                          ? 'text-[#4ADE80]'
+                                          : rate.trend === 'Down'
+                                          ? 'text-[#FDA4AF]'
+                                          : 'text-[#CBD5E1]';
+                                      return (
+                                        <tr
+                                          key={rate.id}
+                                          onClick={() => navigatePublic('category-details', rate.categoryId)}
+                                          className="hover:bg-white/5 cursor-pointer transition-colors"
+                                        >
+                                          <td className="py-2.5 pr-2 font-sans font-medium text-white">{rate.categoryName}</td>
+                                          <td className="py-2.5 px-2 text-[#CBD5E1]">{rate.financialYear}</td>
+                                          <td className="py-2.5 px-2 text-right font-semibold text-[#4ADE80]">
+                                            {formatINR(rate.rate)}/{rate.unit}
+                                          </td>
+                                          <td className={`py-2.5 pl-2 text-right ${trendColor}`}>
+                                            <span className="inline-flex items-center justify-end gap-1 font-sans text-[11px]">
+                                              <TrendIcon className="w-3.5 h-3.5" />
+                                              {rate.trend || 'Stable'}
+                                            </span>
+                                          </td>
+                                        </tr>
+                                      );
+                                    })}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </>
+                          )}
+
+                          <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#94A3B8]">
+                            <span>Reference rates updated and approved by EPR Bazaar desk</span>
+                            <div className="flex items-center gap-3">
+                              <button
+                                type="button"
+                                onClick={() => setHeroCardTab('auth')}
+                                className="text-white hover:text-[#4ADE80] font-medium inline-flex items-center gap-1 py-1 cursor-pointer transition-colors"
+                              >
+                                {role !== 'public' ? 'Open Dashboard' : 'Login / Sign Up'}
+                              </button>
+                              <span aria-hidden="true" className="text-white/20">|</span>
+                              <button
+                                type="button"
+                                onClick={() => navigatePublic('market-rates')}
+                                className="text-[#4ADE80] hover:underline font-medium inline-flex items-center gap-1 py-1 cursor-pointer"
+                              >
+                                Open Rate Board <ChevronRight className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          {role !== 'public' ? (
+                            <div className="my-6 space-y-4">
+                              <div className="rounded-lg bg-white/5 border border-white/10 p-4 space-y-2">
+                                <div className="text-xs uppercase tracking-wider text-[#4ADE80] font-semibold">
+                                  Signed In · {role.toUpperCase()} Portal
+                                </div>
+                                <div className="text-sm font-semibold text-white">
+                                  {authUser?.displayName || authUser?.email || 'Verified Trading Account'}
+                                </div>
+                                <p className="text-xs text-[#CBD5E1] leading-relaxed">
+                                  Continue directly to your trading dashboard to submit requirements, publish selling rates, or manage active enquiries.
+                                </p>
+                              </div>
+                              <Button
+                                variant="emerald"
+                                className="w-full"
+                                onClick={returnToPortalDashboard}
+                              >
+                                Open My Dashboard
+                                <ArrowRight className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          ) : (
+                            <div className="my-4 space-y-4">
+                              {/* Login vs Sign Up Switcher */}
+                              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-white/5 border border-white/10">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setHeroAuthMode('login');
+                                    setHeroAuthError('');
+                                  }}
+                                  className={`py-2 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                                    heroAuthMode === 'login'
+                                      ? 'bg-white text-[#0A172A] shadow-sm'
+                                      : 'text-[#CBD5E1] hover:text-white'
+                                  }`}
+                                >
+                                  Login
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setHeroAuthMode('signup');
+                                    setHeroAuthError('');
+                                  }}
+                                  className={`py-2 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                                    heroAuthMode === 'signup'
+                                      ? 'bg-white text-[#0A172A] shadow-sm'
+                                      : 'text-[#CBD5E1] hover:text-white'
+                                  }`}
+                                >
+                                  Sign Up
+                                </button>
+                              </div>
+
+                              {/* Role Choice: Buyer vs Seller */}
+                              <div className="space-y-2">
+                                <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#94A3B8]">
+                                  Select Account Type
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => setHeroAuthRole('buyer')}
+                                    className={`text-left p-3 rounded-lg border transition-all cursor-pointer ${
+                                      heroAuthRole === 'buyer'
+                                        ? 'border-[#4ADE80] bg-[#16A36A]/15 text-white'
+                                        : 'border-white/10 bg-white/[0.03] text-[#CBD5E1] hover:border-white/25'
+                                    }`}
+                                  >
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="text-xs font-semibold text-white">Corporate Buyer</span>
+                                      <span
+                                        className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
+                                          heroAuthRole === 'buyer' ? 'border-[#4ADE80]' : 'border-white/30'
+                                        }`}
+                                      >
+                                        {heroAuthRole === 'buyer' && (
+                                          <span className="w-2 h-2 rounded-full bg-[#4ADE80]" />
+                                        )}
+                                      </span>
+                                    </div>
+                                    <div className="text-[11px] text-[#94A3B8] mt-1">
+                                      PIBOs &amp; Brand Owners buying EPR credits
+                                    </div>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => setHeroAuthRole('seller')}
+                                    className={`text-left p-3 rounded-lg border transition-all cursor-pointer ${
+                                      heroAuthRole === 'seller'
+                                        ? 'border-[#4ADE80] bg-[#16A36A]/15 text-white'
+                                        : 'border-white/10 bg-white/[0.03] text-[#CBD5E1] hover:border-white/25'
+                                    }`}
+                                  >
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="text-xs font-semibold text-white">Authorized Seller</span>
+                                      <span
+                                        className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
+                                          heroAuthRole === 'seller' ? 'border-[#4ADE80]' : 'border-white/30'
+                                        }`}
+                                      >
+                                        {heroAuthRole === 'seller' && (
+                                          <span className="w-2 h-2 rounded-full bg-[#4ADE80]" />
+                                        )}
+                                      </span>
+                                    </div>
+                                    <div className="text-[11px] text-[#94A3B8] mt-1">
+                                      CPCB/SPCB Recyclers listing selling rates
+                                    </div>
+                                  </button>
+                                </div>
+                              </div>
+
+                              {heroAuthError && (
+                                <div className="p-2.5 rounded-lg bg-[#BE123C]/20 border border-[#FDA4AF]/40 text-xs text-[#FECDD3]">
+                                  {heroAuthError}
+                                </div>
+                              )}
+
+                              <button
+                                type="button"
+                                disabled={heroAuthLoading}
+                                onClick={() => handleHeroGoogleAuth(heroAuthRole)}
+                                className="w-full min-h-[44px] px-4 py-2.5 rounded-lg bg-white hover:bg-[#F8FAFC] text-[#0A172A] font-semibold text-sm flex items-center justify-center gap-2.5 shadow-sm transition-colors disabled:opacity-60 cursor-pointer"
+                              >
+                                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                                  <path
+                                    fill="#4285F4"
+                                    d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.56-5.17 3.56-8.65z"
+                                  />
+                                  <path
+                                    fill="#34A853"
+                                    d="M12 24c3.24 0 5.95-1.07 7.93-2.9l-3.88-3c-1.07.72-2.44 1.15-4.05 1.15-3.12 0-5.76-2.11-6.7-4.95H1.3v3.1A12 12 0 0 0 12 24z"
+                                  />
+                                  <path
+                                    fill="#FBBC05"
+                                    d="M5.3 14.3A7.2 7.2 0 0 1 4.92 12c0-.8.14-1.57.38-2.3V6.6H1.3A12 12 0 0 0 0 12c0 1.94.46 3.77 1.3 5.4l4-3.1z"
+                                  />
+                                  <path
+                                    fill="#EA4335"
+                                    d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.3 6.6l4 3.1c.94-2.84 3.58-4.95 6.7-4.95z"
+                                  />
+                                </svg>
+                                <span>
+                                  {heroAuthLoading
+                                    ? 'Connecting to Google...'
+                                    : heroAuthMode === 'login'
+                                    ? `Login with Google as ${heroAuthRole === 'buyer' ? 'Buyer' : 'Seller'}`
+                                    : `Sign Up with Google as ${heroAuthRole === 'buyer' ? 'Buyer' : 'Seller'}`}
+                                </span>
+                              </button>
+
+                              <p className="text-[11px] text-[#94A3B8] leading-relaxed">
+                                {heroAuthMode === 'login'
+                                  ? 'Instant Google Sign-In for registered Buyers and Sellers. First-time corporate users complete GSTIN & EPR onboarding automatically.'
+                                  : 'New corporate buyers and authorized recyclers authenticate with Google and complete a 1-minute GSTIN, mobile & EPR registration profile.'}
+                              </p>
+                            </div>
+                          )}
+
+                          <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#94A3B8]">
+                            <button
+                              type="button"
+                              onClick={() => navigatePublic('login')}
+                              className="text-[#CBD5E1] hover:text-white inline-flex items-center gap-1 py-1 cursor-pointer"
+                            >
+                              <Lock className="w-3 h-3" />
+                              Facilitator / Admin Login
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setHeroCardTab('rates')}
+                              className="text-[#4ADE80] hover:underline font-medium inline-flex items-center gap-1 py-1 cursor-pointer"
+                            >
+                              View Published Rates <ChevronRight className="w-3.5 h-3.5" />
+                            </button>
                           </div>
                         </>
                       )}
-
-                      <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#94A3B8]">
-                        <span>Reference rates updated and approved by EPR Bazaar desk</span>
-                        <button
-                          type="button"
-                          onClick={() => navigatePublic('market-rates')}
-                          className="text-[#4ADE80] hover:underline font-medium inline-flex items-center gap-1 py-1 cursor-pointer"
-                        >
-                          Open Rate Board <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
                     </div>
                   </div>
                 </div>
@@ -1601,7 +1867,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
               +91 7439103014
             </a>
             <div className="font-mono text-[#94A3B8]">https://etp.eprbazaar.com</div>
-            <div className="pt-1.5">
+            <div className="pt-1.5 flex flex-wrap items-center gap-2">
               <a
                 href="https://eprbazaar.com"
                 target="_blank"
@@ -1610,6 +1876,30 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
               >
                 <span>EPRBAZAAR.COM</span>
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+              </a>
+              <a
+                href={LINKEDIN_COMPANY_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="EPR Bazaar on LinkedIn"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0A66C2] hover:bg-[#004182] text-white font-semibold text-xs tracking-wide transition-colors shadow-sm"
+              >
+                <svg className="w-3.5 h-3.5 shrink-0 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M19 3A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3H19M18.5 18.5V13.2A3.26 3.26 0 0 0 15.24 9.94C14.39 9.94 13.4 10.46 12.92 11.24V10.13H10.13V18.5H12.92V13.57C12.92 12.8 13.54 12.17 14.31 12.17A1.4 1.4 0 0 1 15.71 13.57V18.5H18.5M6.88 8.56A1.68 1.68 0 0 0 8.56 6.88C8.56 5.95 7.81 5.19 6.88 5.19A1.69 1.69 0 0 0 5.19 6.88C5.19 7.81 5.95 8.56 6.88 8.56M8.27 18.5V10.13H5.5V18.5H8.27Z" />
+                </svg>
+                <span>LinkedIn</span>
+              </a>
+              <a
+                href={YOUTUBE_CHANNEL_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="EPR Bazaar on YouTube"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white font-semibold text-xs tracking-wide transition-colors shadow-sm"
+              >
+                <svg className="w-3.5 h-3.5 shrink-0 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+                </svg>
+                <span>YouTube</span>
               </a>
             </div>
             <a
