@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowDownToLine, ArrowUpFromLine } from 'lucide-react';
 import { PublicPage, UserRole } from '../../types';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 interface FloatingBuySellBarProps {
   role: UserRole;
@@ -15,19 +16,21 @@ export const FloatingBuySellBar: React.FC<FloatingBuySellBarProps> = ({
   onBuyClick,
   onSellClick,
 }) => {
+  const { t } = useLanguage();
+
   const buyLabel =
     role === 'buyer'
-      ? 'Buyer Desk'
+      ? t('floating.buyerDesk')
       : publicPage === 'buy-credits'
-      ? 'Start Buying'
-      : 'Buy Credits';
+      ? t('floating.startBuying')
+      : t('floating.buyCredits');
 
   const sellLabel =
     role === 'seller'
-      ? 'Seller Desk'
+      ? t('floating.sellerDesk')
       : publicPage === 'sell-credits'
-      ? 'Start Selling'
-      : 'Sell Credits';
+      ? t('floating.startSelling')
+      : t('floating.sellCredits');
 
   return (
     <aside

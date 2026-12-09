@@ -72,7 +72,9 @@ export function applyResolvedSeoToDocument(meta: ResolvedSeoMetadata): void {
   if (typeof document === 'undefined') return;
   const isIndexable = meta.robots === 'index, follow';
 
-  document.documentElement.lang = 'en-IN';
+  if (!document.documentElement.lang) {
+    document.documentElement.lang = 'en-IN';
+  }
   document.title = meta.seoTitle;
   upsertMetaByName('description', meta.metaDescription);
   upsertMetaByName('robots', meta.robots);

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Check,
   Copy,
@@ -13,6 +13,7 @@ import {
   formatOfferQuantity,
   formatOfferRatePerKg,
   formatValidityDateDisplay,
+  getSellerOfferDisplayRate,
   SellerOfferBase,
 } from '../../../shared/sellerOffers';
 
@@ -30,8 +31,14 @@ export const ShareOfferModal: React.FC<ShareOfferModalProps> = ({
   const [copied, setCopied] = useState(false);
   const [ogImageFailed, setOgImageFailed] = useState(false);
 
+  useEffect(() => {
+    setOgImageFailed(false);
+    setCopied(false);
+  }, [offer?.id]);
+
   if (!offer) return null;
 
+  const displayRate = getSellerOfferDisplayRate(offer);
   const links = buildSocialShareLinks(offer);
   const previewOrigin =
     typeof window !== 'undefined' && window.location.origin
@@ -46,8 +53,8 @@ export const ShareOfferModal: React.FC<ShareOfferModalProps> = ({
     if (!canNativeShare) return;
     try {
       await navigator.share({
-        title: `${offer.materialName} — ${formatOfferRatePerKg(offer.sellingRatePerKg)} | EPR Bazaar`,
-        text: `${offer.materialName} (${offer.categoryName} · ${offer.categoryType}) at ${formatOfferRatePerKg(offer.sellingRatePerKg)} · Available: ${formatOfferQuantity(offer.availableQty, offer.quantityUnit)} · ${offer.city}, ${offer.state}`,
+        title: `${offer.materialName} — ${formatOfferRatePerKg(displayRate)} | EPR Bazaar`,
+        text: `${offer.materialName} (${offer.categoryName} · ${offer.categoryType}) at ${formatOfferRatePerKg(displayRate)} · Available: ${formatOfferQuantity(offer.availableQty, offer.quantityUnit)} · ${offer.city}, ${offer.state}`,
         url: links.offerUrl,
       });
     } catch {
@@ -95,7 +102,7 @@ export const ShareOfferModal: React.FC<ShareOfferModalProps> = ({
             {!ogImageFailed ? (
               <img
                 src={localOgImageSrc}
-                alt={`${offer.materialName} offered at ${formatOfferRatePerKg(offer.sellingRatePerKg)} on ETP – EPR Bazaar`}
+                alt={`${offer.materialName} offered at ${formatOfferRatePerKg(displayRate)} on ETP – EPR Bazaar`}
                 onError={() => setOgImageFailed(true)}
                 className="w-full aspect-[1200/630] object-cover block bg-[#0A172A]"
               />
@@ -116,7 +123,7 @@ export const ShareOfferModal: React.FC<ShareOfferModalProps> = ({
                   <div className="text-right">
                     <div className="text-[10px] uppercase tracking-wider text-[#94A3B8]">Selling Rate</div>
                     <div className="font-mono text-xl font-bold text-[#4ADE80] tabular-nums">
-                      {formatOfferRatePerKg(offer.sellingRatePerKg)}
+                      {formatOfferRatePerKg(displayRate)}
                     </div>
                   </div>
                 </div>
@@ -157,7 +164,7 @@ export const ShareOfferModal: React.FC<ShareOfferModalProps> = ({
             <div className="bg-[#F8FAFC] border-t border-[#E2E8F0] px-4 py-3">
               <div className="text-[11px] font-mono text-[#64748B] truncate">etp.eprbazaar.com</div>
               <div className="text-sm font-semibold text-[#0A172A] mt-0.5">
-                {offer.materialName} · {formatOfferRatePerKg(offer.sellingRatePerKg)} ({formatOfferQuantity(offer.availableQty, offer.quantityUnit)})
+                {offer.materialName} · {formatOfferRatePerKg(displayRate)} ({formatOfferQuantity(offer.availableQty, offer.quantityUnit)})
               </div>
               <div className="text-xs text-[#475569] mt-0.5">
                 {offer.categoryName} ({offer.categoryType}) · {offer.city}, {offer.state} · Valid till {formatValidityDateDisplay(offer.validityDate)}

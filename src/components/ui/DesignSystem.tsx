@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { X, CheckCircle2, AlertTriangle, Info, AlertCircle, Download, Inbox, WifiOff, ArrowUpRight, ArrowDownRight, Minus } from 'lucide-react';
 import { PublishedEprRate, ToastMessage } from '../../types';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export const formatINR = (val: number) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(val);
@@ -70,6 +71,7 @@ export const EprRateTickerBar: React.FC<{
   rates: PublishedEprRate[];
   onRateClick?: (rate: PublishedEprRate) => void;
 }> = ({ rates, onRateClick }) => {
+  const { t } = useLanguage();
   const activeRates = rates
     .filter((r) => r.published)
     .sort((a, b) => a.categoryName.localeCompare(b.categoryName));
@@ -77,16 +79,16 @@ export const EprRateTickerBar: React.FC<{
   return (
     <div
       className="bg-[#0A172A] text-white border-b border-[#1E293B] h-7 sm:h-8 flex items-center overflow-hidden"
-      aria-label="Published EPR Credit Reference Rates"
+      aria-label={t('hero.publishedRatesHeading')}
     >
       <div className="max-w-[1440px] w-full mx-auto px-3 sm:px-6 lg:px-8 flex items-center gap-3 sm:gap-4 min-w-0">
         <span className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.08em] text-[#94A3B8] whitespace-nowrap shrink-0 border-r border-white/15 pr-3">
-          EPR Rates
+          {t('ticker.label')}
         </span>
 
         {activeRates.length === 0 ? (
           <div className="text-[11px] sm:text-xs text-[#CBD5E1] truncate">
-            Official category reference rates are published by the EPR Bazaar desk.
+            {t('ticker.empty')}
           </div>
         ) : (
           <div className="flex-1 overflow-hidden min-w-0">

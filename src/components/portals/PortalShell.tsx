@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { Bell, LogOut, Menu, X } from 'lucide-react';
 import { EprRateTickerBar, ErrorAlertBanner, LogoMark } from '../ui/DesignSystem';
+import { LanguageSelector } from '../ui/LanguageSelector';
 import { PWAInstallButton } from '../ui/PWAInstall';
 import { useMarketplace } from '../../context/MarketplaceContext';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export interface SidebarNavItem {
   id: string;
@@ -35,6 +37,7 @@ export const PortalShell: React.FC<PortalShellProps> = ({
   children,
 }) => {
   const { role, notifications, publishedRates, logout, navigatePublic, connectionError, permissionError } = useMarketplace();
+  const { t } = useLanguage();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const unreadCount = notifications.filter((n) => n.targetRole === role && !n.read).length;
@@ -140,7 +143,7 @@ export const PortalShell: React.FC<PortalShellProps> = ({
           onClick={() => navigatePublic('home')}
           className="w-full min-h-[40px] lg:min-h-0 flex items-center justify-center px-3 py-2 rounded-md text-xs font-medium text-[#CBD5E1] bg-white/5 hover:bg-white/10 cursor-pointer"
         >
-          Public Marketplace Home
+          {t('portal.publicHome')}
         </button>
         <button
           type="button"
@@ -148,7 +151,7 @@ export const PortalShell: React.FC<PortalShellProps> = ({
           className="w-full min-h-[40px] lg:min-h-0 flex items-center gap-2 px-3 py-2 rounded-md text-xs font-medium text-[#FDA4AF] hover:bg-white/10 cursor-pointer"
         >
           <LogOut className="w-4 h-4" />
-          <span>Sign Out</span>
+          <span>{t('portal.signOut')}</span>
         </button>
       </div>
     </div>
@@ -192,6 +195,7 @@ export const PortalShell: React.FC<PortalShellProps> = ({
 
             <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
               <div className="hidden sm:flex items-center">{headerAction}</div>
+              <LanguageSelector align="right" />
               <PWAInstallButton variant="portal" />
               <button
                 type="button"
@@ -260,7 +264,7 @@ export const PortalShell: React.FC<PortalShellProps> = ({
             className="flex flex-col items-center justify-center h-full px-1 text-[#64748B] active:text-[#0A172A] cursor-pointer"
           >
             <Menu className="w-5 h-5" />
-            <span className="text-[10px] font-medium mt-0.5">Menu</span>
+            <span className="text-[10px] font-medium mt-0.5">{t('portal.menu')}</span>
           </button>
         </div>
       </nav>

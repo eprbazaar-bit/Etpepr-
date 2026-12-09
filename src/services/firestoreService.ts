@@ -17,7 +17,6 @@ import {
   BuyerRequirement,
   DocumentRecord,
   EPRCategory,
-  EPRSubcategory,
   MarketplaceOffer,
   MarketplaceOrder,
   MatchOpportunity,

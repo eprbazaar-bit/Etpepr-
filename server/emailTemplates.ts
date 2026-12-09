@@ -25,14 +25,6 @@ function escapeHtml(input: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function formatINRValue(amount: number): string {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
-
 function formatDateTimeIST(iso: string): string {
   const dt = new Date(iso);
   if (Number.isNaN(dt.getTime())) return iso;

@@ -15,6 +15,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { useMarketplace } from '../../context/MarketplaceContext';
+import { useLanguage } from '../../i18n/LanguageContext';
 import { Button, StatusBadge } from '../ui/DesignSystem';
 import { ShareOfferModal } from './ShareOfferModal';
 import { fetchSingleSellerOfferDoc, toSellerOfferBase } from '../../services/sellerOfferService';
@@ -45,6 +46,7 @@ export const OfferDetailPage: React.FC = () => {
     submitOfferEnquiry,
     addToast,
   } = useMarketplace();
+  const { t } = useLanguage();
 
   const [fetchedOffer, setFetchedOffer] = useState<SellerOfferRecord | null>(null);
   const [loading, setLoading] = useState(true);
@@ -209,7 +211,7 @@ export const OfferDetailPage: React.FC = () => {
           className="inline-flex items-center gap-1.5 min-h-[36px] text-xs font-semibold text-[#10233F] hover:text-[#16A36A] transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          Back to Live EPR Seller Offers
+          {t('offerDetail.back')}
         </button>
 
         {role !== 'public' && (
@@ -263,7 +265,7 @@ export const OfferDetailPage: React.FC = () => {
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
               <div className="col-span-2 sm:col-span-1 bg-[#F0FDF4] border border-[#BBF7D0] rounded-lg p-3.5 sm:p-4">
                 <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#15803D]">
-                  Offered Selling Rate
+                  {t('offerDetail.offeredRate')}
                 </div>
                 <div className="font-mono text-2xl font-bold text-[#15803D] tabular-nums mt-1">
                   {formatOfferRatePerKg(isOwner ? getSellerOfferBaseRate(offer) : getSellerOfferDisplayRate(offer))}
@@ -273,7 +275,7 @@ export const OfferDetailPage: React.FC = () => {
 
               <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3.5 sm:p-4">
                 <div className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-                  Available Qty
+                  {t('offers.availableQty')}
                 </div>
                 <div className="font-mono text-lg sm:text-2xl font-bold text-[#0A172A] tabular-nums mt-1">
                   {formatOfferQuantity(offer.availableQty, offer.quantityUnit)}
@@ -283,7 +285,7 @@ export const OfferDetailPage: React.FC = () => {
 
               <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3.5 sm:p-4">
                 <div className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-                  Min Order Qty
+                  {t('offers.minOrderQty')}
                 </div>
                 <div className="font-mono text-lg sm:text-2xl font-bold text-[#0A172A] tabular-nums mt-1">
                   {formatOfferQuantity(offer.minOrderQty, offer.minOrderUnit)}
@@ -308,7 +310,7 @@ export const OfferDetailPage: React.FC = () => {
                     }}
                   >
                     <MessageSquare className="w-4 h-4" />
-                    Contact Seller
+                    {t('offerDetail.contactSeller')}
                   </Button>
                   <Button
                     variant="primary"
@@ -322,7 +324,7 @@ export const OfferDetailPage: React.FC = () => {
                     }}
                   >
                     <Send className="w-4 h-4" />
-                    Send Enquiry
+                    {t('offerDetail.sendEnquiry')}
                   </Button>
                 </>
               )}
@@ -332,14 +334,14 @@ export const OfferDetailPage: React.FC = () => {
                 onClick={() => setShareOpen(true)}
               >
                 <Share2 className="w-4 h-4" />
-                Share Offer
+                {t('offers.shareOffer')}
               </Button>
             </div>
 
             {/* Detailed Material & Specification Table */}
             <div className="pt-4 border-t border-[#E2E8F0]">
               <h2 className="font-display text-sm font-semibold text-[#0A172A] mb-3">
-                Material &amp; Commercial Specifications
+                {t('offerDetail.specsHeading')}
               </h2>
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
                 <div className="py-2 border-b border-[#F1F5F9]">
@@ -403,7 +405,7 @@ export const OfferDetailPage: React.FC = () => {
                 </div>
                 <div>
                   <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-                    Registered EPR Seller
+                    {t('offerDetail.registeredSeller')}
                   </div>
                   <h2 className="font-display text-base font-bold text-[#0A172A] mt-0.5">
                     {offer.sellerCompanyName}
@@ -430,10 +432,10 @@ export const OfferDetailPage: React.FC = () => {
           <div className="bg-white border border-[#E2E8F0] rounded-lg p-6 shadow-[0_1px_2px_0_rgba(16,35,63,0.04)] space-y-5">
             <div>
               <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#16A36A]">
-                Buyer Enquiry Desk
+                {t('offerDetail.enquiryDesk')}
               </div>
               <h2 className="font-display text-xl font-bold text-[#0A172A] mt-0.5">
-                Contact Seller &amp; Send Enquiry
+                {t('offerDetail.contactSeller')} &amp; {t('offerDetail.sendEnquiry')}
               </h2>
               <p className="text-xs text-[#475569] mt-1 leading-relaxed">
                 Submit your required quantity and proposed rate directly against Offer{' '}
@@ -450,7 +452,7 @@ export const OfferDetailPage: React.FC = () => {
               <div className="space-y-4">
                 <div className="p-4 rounded-lg bg-[#F4F7FB] border border-[#CBD5E1] space-y-2.5">
                   <div className="text-sm font-semibold text-[#0A172A]">
-                    Sign In or Register as a Buyer to Contact Seller
+                    {t('offerDetail.registerBuyer')}
                   </div>
                   <p className="text-xs text-[#475569] leading-relaxed">
                     New buyers can register in under 2 minutes using the existing EPR Bazaar Buyer Google Sign-In and
@@ -464,7 +466,7 @@ export const OfferDetailPage: React.FC = () => {
                       onClick={() => startBuyerAuthForOffer(offer.id)}
                     >
                       <UserPlus className="w-4 h-4" />
-                      Register / Login as Buyer
+                      {t('offerDetail.registerBuyer')}
                     </Button>
                   </div>
                 </div>
@@ -672,15 +674,15 @@ export const OfferDetailPage: React.FC = () => {
               }}
             >
               <Send className="w-4 h-4" />
-              {role === 'public' ? 'Contact Seller / Enquire' : 'Send Enquiry'}
+              {role === 'public' ? t('offerDetail.contactSeller') : t('offerDetail.sendEnquiry')}
             </Button>
             <Button
               variant="secondary"
               onClick={() => setShareOpen(true)}
-              aria-label="Share this offer"
+              aria-label={t('offers.shareOffer')}
             >
               <Share2 className="w-4 h-4" />
-              Share
+              {t('offers.shareOffer')}
             </Button>
           </div>
         </div>

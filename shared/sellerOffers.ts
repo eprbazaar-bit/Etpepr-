@@ -1,5 +1,5 @@
-import { CANONICAL_ORIGIN, SITE_BRAND_NAME, OPERATOR_LEGAL_NAME, escapeXml } from './seoEngine.ts';
-import { calculateMarginRate, formatPortalRate, resolveRateBreakdown } from './platformMargin.ts';
+import { CANONICAL_ORIGIN, SITE_BRAND_NAME, escapeXml } from './seoEngine.ts';
+import { formatPortalRate, resolveRateBreakdown } from './platformMargin.ts';
 import { resolveIndianStateGeo } from './geoOptimization.ts';
 
 export type SellerOfferUnit = 'KG' | 'MT';

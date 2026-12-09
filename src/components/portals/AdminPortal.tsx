@@ -67,7 +67,6 @@ import {
   CANONICAL_ORIGIN,
   DEFAULT_OG_IMAGE_URL,
   DEFAULT_PUBLIC_SEO_PAGES,
-  normalizeSlug,
   validateCanonicalUrl,
 } from '../../../shared/seoEngine';
 import { toSeoPageInput } from '../../services/seoService';

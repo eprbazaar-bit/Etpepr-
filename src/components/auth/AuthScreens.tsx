@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AlertCircle, ArrowLeft, CheckCircle2, Lock, ShieldAlert, UserCheck } from 'lucide-react';
 import { useMarketplace } from '../../context/MarketplaceContext';
+import { useLanguage } from '../../i18n/LanguageContext';
 import { Button, LogoMark, Modal } from '../ui/DesignSystem';
 
 export const AuthScreens: React.FC = () => {
@@ -17,6 +18,7 @@ export const AuthScreens: React.FC = () => {
     logout,
     addToast,
   } = useMarketplace();
+  const { t } = useLanguage();
 
   const [facEmail, setFacEmail] = useState('');
   const [facPassword, setFacPassword] = useState('');
@@ -270,10 +272,10 @@ export const AuthScreens: React.FC = () => {
               <div className="flex items-center gap-2 text-[#16A36A] text-xs font-semibold uppercase tracking-wider">
                 <UserCheck className="w-4 h-4" /> First-Time Onboarding
               </div>
-              <h1 className="font-display text-xl sm:text-2xl font-bold text-[#0A172A] mt-1">Complete Company Profile</h1>
+              <h1 className="font-display text-xl sm:text-2xl font-bold text-[#0A172A] mt-1">{t('auth.completeProfile')}</h1>
               <p className="text-xs text-[#64748B] font-mono mt-0.5 truncate">Signed in as: {authUser.email}</p>
             </div>
-            <Button variant="ghost" size="sm" onClick={logout}>Sign Out</Button>
+            <Button variant="ghost" size="sm" onClick={logout}>{t('portal.signOut')}</Button>
           </div>
 
           <form className="space-y-4" onSubmit={handleProfileSubmit}>
@@ -444,7 +446,7 @@ export const AuthScreens: React.FC = () => {
 
             <div className="flex justify-end gap-3 pt-2">
               <Button type="submit" variant="primary" className="w-full sm:w-auto" disabled={savingProfile}>
-                {savingProfile ? 'Saving profile...' : 'Save Profile & Continue'}
+                {savingProfile ? 'Saving profile...' : t('auth.saveContinue')}
               </Button>
             </div>
           </form>
@@ -460,14 +462,13 @@ export const AuthScreens: React.FC = () => {
           <LogoMark onClick={() => navigatePublic('home')} />
         </div>
         <div className="text-xs font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-          ETP – EPR Bazaar Portal Access
+          {t('auth.eyebrow')}
         </div>
         <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0A172A] mt-1">
-          Sign In to Your Trading Account
+          {t('auth.title')}
         </h1>
         <p className="mt-2 text-sm text-[#475569]">
-          Corporate Buyers and Sellers sign in with Google. Authorised Facilitators and Administrators sign in with
-          authorised Google accounts or protected company credentials.
+          {t('auth.subtitle')}
         </p>
       </div>
 
@@ -484,7 +485,7 @@ export const AuthScreens: React.FC = () => {
             <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#1E3A8A]">
               Corporate Buyers (PIBOs / Producers)
             </div>
-            <h2 className="font-display text-xl font-bold text-[#0A172A] mt-1.5">Buyer Login</h2>
+            <h2 className="font-display text-xl font-bold text-[#0A172A] mt-1.5">{t('auth.buyerLogin')}</h2>
             <p className="mt-2 text-sm text-[#475569] leading-relaxed">
               Submit EPR credit requirements, track matches, and respond to facilitated offers.
             </p>
@@ -504,7 +505,7 @@ export const AuthScreens: React.FC = () => {
               disabled={loadingRole !== null}
               onClick={() => handleGoogleSignIn('buyer')}
             >
-              {loadingRole === 'buyer' ? 'Connecting to Google...' : 'Continue with Google'}
+              {loadingRole === 'buyer' ? t('hero.connectingGoogle') : t('auth.continueGoogle')}
             </Button>
           </div>
         </div>
@@ -515,7 +516,7 @@ export const AuthScreens: React.FC = () => {
             <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#15803D]">
               Authorized Recyclers &amp; Processors
             </div>
-            <h2 className="font-display text-xl font-bold text-[#0A172A] mt-1.5">Seller Login</h2>
+            <h2 className="font-display text-xl font-bold text-[#0A172A] mt-1.5">{t('auth.sellerLogin')}</h2>
             <p className="mt-2 text-sm text-[#475569] leading-relaxed">
               List verified EPR credit inventory, review matched buyer enquiries, and track settlements.
             </p>
@@ -535,7 +536,7 @@ export const AuthScreens: React.FC = () => {
               disabled={loadingRole !== null}
               onClick={() => handleGoogleSignIn('seller')}
             >
-              {loadingRole === 'seller' ? 'Connecting to Google...' : 'Continue with Google'}
+              {loadingRole === 'seller' ? t('hero.connectingGoogle') : t('auth.continueGoogle')}
             </Button>
           </div>
         </div>
@@ -546,7 +547,7 @@ export const AuthScreens: React.FC = () => {
             <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
               Internal Trade Operations
             </div>
-            <h2 className="font-display text-xl font-bold text-[#0A172A] mt-1.5">Portal Facilitator Login</h2>
+            <h2 className="font-display text-xl font-bold text-[#0A172A] mt-1.5">{t('auth.facilitatorLogin')}</h2>
             <p className="mt-1.5 text-xs text-[#64748B]">
               Restricted to authorised staff accounts provisioned by Admin.
             </p>
@@ -628,14 +629,14 @@ export const AuthScreens: React.FC = () => {
             <Lock className="w-4 h-4" />
           </div>
           <div>
-            <div className="font-display text-sm font-semibold text-[#0A172A]">Administrator Protected Access</div>
+            <div className="font-display text-sm font-semibold text-[#0A172A]">{t('auth.adminAccess')}</div>
             <div className="text-xs text-[#64748B]">
               Restricted to authorised Nyanvi Ecoclean Private Limited administrators.
             </div>
           </div>
         </div>
         <Button variant="primary" size="sm" onClick={() => setAdminModalOpen(true)}>
-          Admin Protected Login
+          {t('auth.adminLogin')}
         </Button>
       </div>
 

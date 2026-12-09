@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Button, EmptyState } from '../ui/DesignSystem';
 import { ShareOfferModal } from './ShareOfferModal';
+import { useLanguage } from '../../i18n/LanguageContext';
 import { EPRCategory, SellerOfferRecord } from '../../types';
 import { toSellerOfferBase } from '../../services/sellerOfferService';
 import {
@@ -41,6 +42,7 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
   onSellerSignIn,
   onCopiedLink,
 }) => {
+  const { t } = useLanguage();
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [materialFilter, setMaterialFilter] = useState('ALL');
@@ -126,25 +128,24 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
         <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end justify-between gap-4">
           <div>
             <div className="text-xs font-semibold uppercase tracking-[0.06em] text-[#16A36A]">
-              Direct Verified Recycler Supply
+              {t('offers.eyebrow')}
             </div>
             <h2
               id="live-seller-offers-heading"
               className="font-display text-2xl sm:text-[28px] font-bold text-[#0A172A] mt-1"
             >
-              LIVE EPR SELLER OFFERS
+              {t('offers.title')}
             </h2>
             <p className="text-sm text-[#475569] mt-1 max-w-2xl">
-              Browse active EPR credit selling rates submitted by registered sellers across India. Click any offer for
-              full details, direct buyer enquiry, or social sharing.
+              {t('offers.subtitle')}
             </p>
           </div>
           <div className="flex items-center justify-between sm:justify-end gap-3">
             <span className="font-mono text-xs text-[#475569] tabular-nums">
-              {filteredOffers.length} active {filteredOffers.length === 1 ? 'offer' : 'offers'}
+              {filteredOffers.length} {t('offers.activeOffers')}
             </span>
             <Button variant="emerald" size="sm" onClick={onSellerSignIn}>
-              Submit Selling Offer
+              {t('offers.submitSellingOffer')}
             </Button>
           </div>
         </div>
@@ -162,7 +163,7 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
                   setSearch(e.target.value);
                   setPage(1);
                 }}
-                placeholder="Search material, city, ID..."
+                placeholder={t('offers.searchPlaceholder')}
                 className="w-full h-11 pl-9 pr-3 text-sm border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#10233F]"
               />
             </div>
@@ -177,7 +178,7 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
               }`}
             >
               <SlidersHorizontal className="w-4 h-4" />
-              <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
+              <span>{t('offers.filters')}{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
             </button>
           </div>
 
@@ -195,7 +196,7 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
                   setSearch(e.target.value);
                   setPage(1);
                 }}
-                placeholder="Search material, offer ID, city, or seller..."
+                placeholder={t('offers.searchPlaceholder')}
                 className="w-full h-10 pl-9 pr-3 text-sm border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#10233F]"
               />
             </div>
@@ -206,10 +207,10 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
                 setCategoryFilter(e.target.value);
                 setPage(1);
               }}
-              aria-label="Filter by EPR Category"
+              aria-label={t('offers.allCategories')}
               className="h-11 sm:h-10 px-3 text-sm border border-[#CBD5E1] rounded-lg bg-white lg:col-span-2"
             >
-              <option value="ALL">All Categories</option>
+              <option value="ALL">{t('offers.allCategories')}</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -223,10 +224,10 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
                 setMaterialFilter(e.target.value);
                 setPage(1);
               }}
-              aria-label="Filter by Material"
+              aria-label={t('offers.allMaterials')}
               className="h-11 sm:h-10 px-3 text-sm border border-[#CBD5E1] rounded-lg bg-white lg:col-span-2"
             >
-              <option value="ALL">All Materials</option>
+              <option value="ALL">{t('offers.allMaterials')}</option>
               {distinctMaterials.map((mat) => (
                 <option key={mat} value={mat}>
                   {mat}
@@ -240,10 +241,10 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
                 setStateFilter(e.target.value);
                 setPage(1);
               }}
-              aria-label="Filter by State"
+              aria-label={t('offers.allStates')}
               className="h-11 sm:h-10 px-3 text-sm border border-[#CBD5E1] rounded-lg bg-white lg:col-span-2"
             >
-              <option value="ALL">All States</option>
+              <option value="ALL">{t('offers.allStates')}</option>
               {availableStates.map((st) => (
                 <option key={st} value={st}>
                   {st}
@@ -258,7 +259,7 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
                 onClick={() => setShowAdvancedFilters((v) => !v)}
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
-                {showAdvancedFilters ? 'Hide Range' : 'Rate & Qty'}
+                {showAdvancedFilters ? t('offers.hideRange') : t('offers.rateQty')}
               </Button>
             </div>
           </div>
@@ -323,7 +324,7 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
               <div className="flex justify-end">
                 {hasActiveFilters && (
                   <Button variant="ghost" size="sm" onClick={resetFilters}>
-                    Reset All Filters
+                    {t('offers.resetFilters')}
                   </Button>
                 )}
               </div>
@@ -333,14 +334,14 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
           {!showAdvancedFilters && hasActiveFilters && (
             <div className="flex items-center justify-between pt-2 border-t border-[#F1F5F9] text-xs text-[#475569]">
               <span>
-                Showing {filteredOffers.length} of {activeValidOffers.length} live seller offers
+                {filteredOffers.length} / {activeValidOffers.length} {t('offers.activeOffers')}
               </span>
               <button
                 type="button"
                 onClick={resetFilters}
                 className="font-semibold text-[#10233F] hover:text-[#16A36A] underline cursor-pointer"
               >
-                Reset Filters
+                {t('offers.resetFilters')}
               </button>
             </div>
           )}
@@ -351,15 +352,15 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
           <EmptyState
             title={
               activeValidOffers.length === 0
-                ? 'No live EPR seller offers published yet'
-                : 'No seller offers match your selected filters'
+                ? t('offers.emptyTitle')
+                : t('offers.emptyFilteredTitle')
             }
             description={
               activeValidOffers.length === 0
-                ? 'Active EPR selling rates submitted by verified sellers will appear here automatically in real time.'
-                : 'Try adjusting your category, state, price range, or quantity filters to view more active offers.'
+                ? t('offers.emptyDesc')
+                : t('offers.emptyFilteredDesc')
             }
-            actionLabel={activeValidOffers.length === 0 ? 'Seller Sign-In to Post Offer' : 'Reset Filters'}
+            actionLabel={activeValidOffers.length === 0 ? t('offers.sellerSignInPost') : t('offers.resetFilters')}
             onAction={activeValidOffers.length === 0 ? onSellerSignIn : resetFilters}
           />
         ) : (
@@ -374,7 +375,7 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
                     {/* Top meta row */}
                     <div className="flex items-center justify-between gap-2 text-[11px] text-[#64748B]">
                       <span className="font-mono font-semibold text-[#10233F] truncate">{offer.id}</span>
-                      <span className="font-semibold text-[#15803D] shrink-0">Active Offer</span>
+                      <span className="font-semibold text-[#15803D] shrink-0">{t('offers.activeOffer')}</span>
                     </div>
 
                     {/* Material & Category */}
@@ -389,7 +390,7 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
                     <div className="mt-4 pt-4 border-t border-[#F1F5F9] flex items-baseline justify-between gap-3">
                       <div>
                         <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-                          Selling Rate
+                          {t('offers.sellingRate')}
                         </div>
                         <div className="font-mono text-2xl font-bold text-[#15803D] tabular-nums mt-0.5">
                           {formatOfferRatePerKg(getSellerOfferDisplayRate(offer))}
@@ -397,7 +398,7 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
                       </div>
                       <div className="text-right">
                         <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-                          Available Qty
+                          {t('offers.availableQty')}
                         </div>
                         <div className="font-mono text-base font-bold text-[#0A172A] tabular-nums mt-0.5">
                           {formatOfferQuantity(offer.availableQty, offer.quantityUnit)}
@@ -408,7 +409,7 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
                     {/* Key Commercial Specs */}
                     <dl className="mt-4 pt-3 border-t border-[#F1F5F9] space-y-2 text-xs">
                       <div className="flex items-center justify-between gap-2">
-                        <dt className="text-[#64748B]">Minimum Order Qty</dt>
+                        <dt className="text-[#64748B]">{t('offers.minOrderQty')}</dt>
                         <dd className="font-mono font-semibold text-[#0A172A] tabular-nums">
                           {formatOfferQuantity(offer.minOrderQty, offer.minOrderUnit)}
                         </dd>
@@ -416,7 +417,7 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
                       <div className="flex items-center justify-between gap-2">
                         <dt className="text-[#64748B] inline-flex items-center gap-1">
                           <MapPin className="w-3.5 h-3.5 text-[#94A3B8]" />
-                          Seller Location
+                          {t('offers.sellerLocation')}
                         </dt>
                         <dd className="font-medium text-[#0A172A] text-right truncate">
                           {offer.city}, {offer.state}
@@ -425,7 +426,7 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
                       <div className="flex items-center justify-between gap-2">
                         <dt className="text-[#64748B] inline-flex items-center gap-1">
                           <Calendar className="w-3.5 h-3.5 text-[#94A3B8]" />
-                          Offer Validity
+                          {t('offers.offerValidity')}
                         </dt>
                         <dd className="font-mono font-medium text-[#334155] tabular-nums">
                           {formatValidityDateDisplay(offer.validityDate)}
@@ -442,7 +443,7 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
                       className="flex-1 min-h-[42px] sm:min-h-0"
                       onClick={() => onViewOffer(offer.id)}
                     >
-                      View Details
+                      {t('offers.viewDetails')}
                       <ArrowRight className="w-3.5 h-3.5" />
                     </Button>
                     <Button
@@ -450,10 +451,10 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
                       size="sm"
                       className="min-h-[42px] sm:min-h-0"
                       onClick={() => setShareOffer(offer)}
-                      aria-label={`Share offer ${offer.materialName}`}
+                      aria-label={`${t('offers.shareOffer')} ${offer.materialName}`}
                     >
                       <Share2 className="w-3.5 h-3.5" />
-                      Share Offer
+                      {t('offers.shareOffer')}
                     </Button>
                   </div>
                 </article>
@@ -464,8 +465,8 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
             {totalPages > 1 && (
               <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
                 <div className="text-xs text-[#64748B] font-mono tabular-nums">
-                  Showing {(safePage - 1) * PAGE_SIZE + 1}–
-                  {Math.min(safePage * PAGE_SIZE, filteredOffers.length)} of {filteredOffers.length} offers
+                  {(safePage - 1) * PAGE_SIZE + 1}–
+                  {Math.min(safePage * PAGE_SIZE, filteredOffers.length)} / {filteredOffers.length}
                 </div>
                 <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
                   <Button
@@ -476,7 +477,7 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
                     className="flex-1 sm:flex-initial"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
-                    Previous
+                    {t('offers.previous')}
                   </Button>
                   <span className="px-2.5 font-mono text-xs font-semibold text-[#0A172A] tabular-nums whitespace-nowrap">
                     {safePage} / {totalPages}
@@ -488,7 +489,7 @@ export const LiveSellerOffersSection: React.FC<LiveSellerOffersSectionProps> = (
                     onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                     className="flex-1 sm:flex-initial"
                   >
-                    Next
+                    {t('offers.next')}
                     <ChevronRight className="w-3.5 h-3.5" />
                   </Button>
                 </div>

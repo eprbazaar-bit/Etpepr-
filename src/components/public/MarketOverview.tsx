@@ -12,6 +12,7 @@ import {
   formatVolumeTotals,
 } from '../../../shared/marketOverviewStats';
 import { Button, formatINR } from '../ui/DesignSystem';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 interface MarketOverviewProps {
   categories: EPRCategory[];
@@ -34,6 +35,7 @@ export const MarketOverview: React.FC<MarketOverviewProps> = ({
   onOpenRateBoard,
   onSelectCategory,
 }) => {
+  const { t } = useLanguage();
   const [selectedFy, setSelectedFy] = useState<string>('ALL');
 
   const summary = useMemo(
@@ -62,16 +64,16 @@ export const MarketOverview: React.FC<MarketOverviewProps> = ({
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 sm:pb-6 border-b border-[#E2E8F0]">
           <div className="max-w-2xl">
             <div className="text-xs font-medium text-[#64748B]">
-              Verified Exchange Activity
+              {t('overview.eyebrow')}
             </div>
             <h2
               id="market-overview-heading"
               className="font-display text-2xl sm:text-[28px] font-bold tracking-tight text-[#0A172A] mt-1 text-balance"
             >
-              Market Overview
+              {t('overview.title')}
             </h2>
             <p className="text-sm text-[#475569] mt-1.5 leading-relaxed">
-              Live trading summary across verified EPR credit listings, settled orders, and supported compliance material streams on EPR Bazaar.
+              {t('overview.subtitle')}
             </p>
           </div>
 
@@ -91,7 +93,7 @@ export const MarketOverview: React.FC<MarketOverviewProps> = ({
                       : 'text-[#475569] hover:text-[#0A172A]'
                   }`}
                 >
-                  All Years
+                  {t('overview.allYears')}
                 </button>
                 {summary.availableFinancialYears.slice(0, 3).map((fy) => (
                   <button
@@ -111,7 +113,7 @@ export const MarketOverview: React.FC<MarketOverviewProps> = ({
             )}
 
             <Button variant="secondary" size="sm" onClick={onOpenMarketplace} className="w-full sm:w-auto">
-              Explore Marketplace
+              {t('hero.exploreCta')}
               <ArrowRight className="w-3.5 h-3.5" />
             </Button>
           </div>
@@ -123,7 +125,7 @@ export const MarketOverview: React.FC<MarketOverviewProps> = ({
             {/* KPI 1: Active Trades */}
             <div className="p-6 flex flex-col justify-between">
               <div>
-                <div className="text-xs font-semibold text-[#475569]">Active Trades</div>
+                <div className="text-xs font-semibold text-[#475569]">{t('overview.activeTrades')}</div>
                 <div className="font-mono text-3xl sm:text-4xl font-bold text-[#0A172A] tabular-nums mt-2 tracking-tight">
                   {summary.activeTradesCount.toLocaleString('en-IN')}
                 </div>
@@ -131,14 +133,12 @@ export const MarketOverview: React.FC<MarketOverviewProps> = ({
               <div className="mt-4 pt-3 border-t border-[#F1F5F9] text-xs text-[#64748B] flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span>
                   {summary.activeTradesCount > 0
-                    ? `Across ${summary.activeListingCategoriesCount} active material ${
-                        summary.activeListingCategoriesCount === 1 ? 'stream' : 'streams'
-                      }`
-                    : 'Open for verified recycler listings'}
+                    ? `${summary.activeListingCategoriesCount} ${t('hero.statCategories')}`
+                    : t('overview.openForListings')}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="font-mono font-medium text-[#0A172A] tabular-nums">
-                  {formattedAvailableSupply} available
+                  {formattedAvailableSupply} {t('overview.available')}
                 </span>
               </div>
             </div>
@@ -146,21 +146,20 @@ export const MarketOverview: React.FC<MarketOverviewProps> = ({
             {/* KPI 2: Total Volume Traded */}
             <div className="p-6 flex flex-col justify-between">
               <div>
-                <div className="text-xs font-semibold text-[#475569]">Total Volume Traded</div>
+                <div className="text-xs font-semibold text-[#475569]">{t('overview.totalVolumeTraded')}</div>
                 <div className="font-mono text-3xl sm:text-4xl font-bold text-[#16A36A] tabular-nums mt-2 tracking-tight">
                   {formattedTradedVolume}
                 </div>
               </div>
               <div className="mt-4 pt-3 border-t border-[#F1F5F9] text-xs text-[#64748B] flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span>
-                  {summary.completedTradesCount.toLocaleString('en-IN')} settled{' '}
-                  {summary.completedTradesCount === 1 ? 'order' : 'orders'}
+                  {summary.completedTradesCount.toLocaleString('en-IN')} {t('overview.settledOrders')}
                 </span>
                 {summary.totalTradedValueINR > 0 && (
                   <>
                     <span aria-hidden="true">·</span>
                     <span className="font-mono font-medium text-[#0A172A] tabular-nums">
-                      {formatINR(summary.totalTradedValueINR)} value
+                      {formatINR(summary.totalTradedValueINR)}
                     </span>
                   </>
                 )}
@@ -171,7 +170,7 @@ export const MarketOverview: React.FC<MarketOverviewProps> = ({
             <div className="p-6 flex flex-col justify-between">
               <div>
                 <div className="text-xs font-semibold text-[#475569]">
-                  Supported Material Categories
+                  {t('overview.supportedCategories')}
                 </div>
                 <div className="font-mono text-3xl sm:text-4xl font-bold text-[#0A172A] tabular-nums mt-2 tracking-tight">
                   {summary.supportedCategoriesCount.toLocaleString('en-IN')}
@@ -190,7 +189,7 @@ export const MarketOverview: React.FC<MarketOverviewProps> = ({
             <div className="border-t border-[#E2E8F0]">
               <div className="px-4 sm:px-6 py-3.5 bg-[#F8FAFC] border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
                 <div className="text-xs font-semibold text-[#0A172A]">
-                  Category-Wise Activity &amp; Credit Depth
+                  {t('overview.categoryDepth')}
                   {selectedFy !== 'ALL' ? ` — ${selectedFy}` : ''}
                 </div>
                 <button
@@ -198,7 +197,7 @@ export const MarketOverview: React.FC<MarketOverviewProps> = ({
                   onClick={onOpenRateBoard}
                   className="text-xs font-semibold text-[#0A172A] hover:text-[#16A36A] transition-colors inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  Open Full Rate Board
+                  {t('overview.openFullRateBoard')}
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -223,26 +222,26 @@ export const MarketOverview: React.FC<MarketOverviewProps> = ({
                         <div className="font-mono text-sm font-semibold text-[#0A172A] tabular-nums">
                           {row.referenceRate
                             ? `${formatINR(row.referenceRate)}/${row.unit}`
-                            : 'Upon Enquiry'}
+                            : t('overview.uponEnquiry')}
                         </div>
                         <div className="text-[10px] text-[#64748B]">{row.referenceRateSource}</div>
                       </div>
                     </div>
                     <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#F8FAFC] text-[11px]">
                       <div>
-                        <span className="text-[#64748B] block">Active</span>
+                        <span className="text-[#64748B] block">{t('overview.active')}</span>
                         <span className="font-mono font-semibold text-[#0A172A] tabular-nums">
                           {row.activeTradesCount.toLocaleString('en-IN')}
                         </span>
                       </div>
                       <div>
-                        <span className="text-[#64748B] block">Supply</span>
+                        <span className="text-[#64748B] block">{t('overview.supply')}</span>
                         <span className="font-mono text-[#334155] tabular-nums">
                           {row.availableVolume.toLocaleString('en-IN', { maximumFractionDigits: 1 })} {row.unit}
                         </span>
                       </div>
                       <div className="text-right">
-                        <span className="text-[#64748B] block">Traded</span>
+                        <span className="text-[#64748B] block">{t('overview.traded')}</span>
                         <span className="font-mono font-semibold text-[#16A36A] tabular-nums">
                           {row.tradedVolume.toLocaleString('en-IN', { maximumFractionDigits: 1 })} {row.unit}
                         </span>
@@ -257,11 +256,11 @@ export const MarketOverview: React.FC<MarketOverviewProps> = ({
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-[#E2E8F0] text-[11px] font-semibold text-[#64748B]">
-                      <th className="py-3 px-6">Material Category</th>
-                      <th className="py-3 px-4 text-right">Active Trades</th>
-                      <th className="py-3 px-4 text-right">Available Supply</th>
-                      <th className="py-3 px-4 text-right">Volume Traded</th>
-                      <th className="py-3 px-6 text-right">Reference Rate</th>
+                      <th className="py-3 px-6">{t('overview.colMaterialCategory')}</th>
+                      <th className="py-3 px-4 text-right">{t('overview.activeTrades')}</th>
+                      <th className="py-3 px-4 text-right">{t('overview.colAvailableSupply')}</th>
+                      <th className="py-3 px-4 text-right">{t('overview.colVolumeTraded')}</th>
+                      <th className="py-3 px-6 text-right">{t('overview.colReferenceRate')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F1F5F9] text-sm">
@@ -296,7 +295,7 @@ export const MarketOverview: React.FC<MarketOverviewProps> = ({
                           <div className="font-mono font-semibold text-[#0A172A] tabular-nums">
                             {row.referenceRate
                               ? `${formatINR(row.referenceRate)}/${row.unit}`
-                              : 'Upon Enquiry'}
+                              : t('overview.uponEnquiry')}
                           </div>
                           <div className="text-[11px] text-[#64748B]">
                             {row.referenceRateSource}

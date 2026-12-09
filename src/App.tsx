@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { MarketplaceProvider, useMarketplace } from './context/MarketplaceContext';
 import { PublicWebsite } from './components/public/PublicWebsite';
 import { AuthScreens } from './components/auth/AuthScreens';
@@ -6,8 +6,9 @@ import { BuyerPortal } from './components/portals/BuyerPortal';
 import { SellerPortal } from './components/portals/SellerPortal';
 import { FacilitatorPortal } from './components/portals/FacilitatorPortal';
 import { AdminPortal } from './components/portals/AdminPortal';
-import { ErrorAlertBanner, ToastContainer, WebLoader } from './components/ui/DesignSystem';
+import { ToastContainer, WebLoader } from './components/ui/DesignSystem';
 import { OfflineIndicator } from './components/ui/PWAInstall';
+import { LanguageProvider } from './i18n/LanguageContext';
 
 const AppRouter: React.FC = () => {
   const {
@@ -16,16 +17,9 @@ const AppRouter: React.FC = () => {
     selectedPublicOfferId,
     viewingPublicOfferWhileSignedIn,
     authLoading,
-    connectionError,
     toasts,
     dismissToast,
   } = useMarketplace();
-  const [initialBootDone, setInitialBootDone] = useState(false);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setInitialBootDone(true), 450);
-    return () => window.clearTimeout(timer);
-  }, []);
 
   const authPages = new Set([
     'login',
@@ -35,21 +29,8 @@ const AppRouter: React.FC = () => {
     'password-reset',
   ]);
 
-  if (authLoading || !initialBootDone) {
+  if (authLoading) {
     return <WebLoader label="Loading EPR Bazaar..." />;
-  }
-
-  if (connectionError && role === 'public' && !authPages.has(publicPage)) {
-    return (
-      <div className="min-h-screen bg-[#F4F7FB]">
-        <div className="max-w-3xl mx-auto px-4 pt-6">
-          <ErrorAlertBanner title="Service Connection Required" message={connectionError} />
-        </div>
-        <PublicWebsite />
-        <OfflineIndicator />
-        <ToastContainer toasts={toasts} onDismiss={dismissToast} />
-      </div>
-    );
   }
 
   const showSharedOfferView =
@@ -84,8 +65,10 @@ const AppRouter: React.FC = () => {
 
 export default function App() {
   return (
-    <MarketplaceProvider>
-      <AppRouter />
-    </MarketplaceProvider>
+    <LanguageProvider>
+      <MarketplaceProvider>
+        <AppRouter />
+      </MarketplaceProvider>
+    </LanguageProvider>
   );
 }

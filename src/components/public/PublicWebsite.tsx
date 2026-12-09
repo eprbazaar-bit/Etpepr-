@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useMarketplace } from '../../context/MarketplaceContext';
 import { Button, EmptyState, EprRateTickerBar, ErrorAlertBanner, formatINR, LogoMark, StatusBadge } from '../ui/DesignSystem';
+import { LanguageSelector } from '../ui/LanguageSelector';
 import { PWAInstallButton } from '../ui/PWAInstall';
 import { AudioExplainerPlayer } from './AudioExplainerPlayer';
 import { CPCBComplianceSection } from './CPCBComplianceSection';
@@ -29,6 +30,7 @@ import { LiveSellerOffersSection } from './LiveSellerOffersSection';
 import { OfferDetailPage } from './OfferDetailPage';
 import { FloatingBuySellBar } from './FloatingBuySellBar';
 import { formatTime, PublicPage } from '../../types';
+import { useLanguage } from '../../i18n/LanguageContext';
 import {
   CHATGPT_BRAND_URL,
   CORE_EPR_FAQS,
@@ -73,7 +75,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
   const [marketFyFilter, setMarketFyFilter] = useState('ALL');
   const [rateBoardCategory, setRateBoardCategory] = useState('ALL');
   const [rateBoardFy, setRateBoardFy] = useState('FY 2025-26');
-  const [contactForm, setContactForm] = useState({ name: '', company: '', email: '', phone: '', role: 'Buyer', message: '' });
+  const [contactForm, setContactForm] = useState({ name: '', company: '', email: '', role: 'Buyer', message: '' });
   const [contactSubmitted, setContactSubmitted] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
@@ -91,15 +93,17 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
     }
   };
 
+  const { t } = useLanguage();
+
   const selectedCategory = categories.find((c) => c.id === selectedCategoryId) || categories[0];
   const selectedCatSubcategories = subcategories.filter((s) => s.categoryId === selectedCategory?.id);
 
   const navItems: { label: string; page: PublicPage }[] = [
-    { label: 'Marketplace', page: 'marketplace' },
-    { label: 'Market Rates', page: 'market-rates' },
-    { label: 'How It Works', page: 'how-it-works' },
-    { label: 'About Us', page: 'about' },
-    { label: 'Contact', page: 'contact' },
+    { label: t('nav.marketplace'), page: 'marketplace' },
+    { label: t('nav.marketRates'), page: 'market-rates' },
+    { label: t('nav.howItWorks'), page: 'how-it-works' },
+    { label: t('nav.aboutUs'), page: 'about' },
+    { label: t('nav.contact'), page: 'contact' },
   ];
 
   const filteredListings = publicListings.filter((l) => {
@@ -245,10 +249,14 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
 
       {/* Sticky 3-Zone Top Bar */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0]">
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-3 lg:gap-8">
-          <LogoMark onClick={() => navigatePublic('home')} />
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3 lg:gap-6">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <LogoMark onClick={() => navigatePublic('home')} />
+            <span className="h-6 w-px bg-[#E2E8F0] shrink-0" aria-hidden="true" />
+            <LanguageSelector />
+          </div>
 
-          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-[#475569]">
+          <nav className="hidden lg:flex items-center gap-5 xl:gap-6 text-sm font-medium text-[#475569]">
             {navItems.map((item) => (
               <button
                 key={item.page}
@@ -278,11 +286,11 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
             <PWAInstallButton variant="header" className="hidden sm:inline-flex" />
             {role !== 'public' ? (
               <Button variant="primary" size="md" onClick={returnToPortalDashboard} className="hidden sm:inline-flex">
-                My Dashboard
+                {t('nav.myDashboard')}
               </Button>
             ) : (
               <Button variant="primary" size="md" onClick={() => navigatePublic('login')} className="hidden sm:inline-flex">
-                Login / Register
+                {t('nav.loginRegister')}
               </Button>
             )}
             <button
@@ -338,7 +346,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                     setMobileMenuOpen(false);
                   }}
                 >
-                  My Dashboard
+                  {t('nav.myDashboard')}
                 </Button>
               ) : (
                 <Button
@@ -349,7 +357,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                     setMobileMenuOpen(false);
                   }}
                 >
-                  Login / Register
+                  {t('nav.loginRegister')}
                 </Button>
               )}
             </div>
@@ -378,54 +386,53 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-stretch">
                   <div className="lg:col-span-6 flex flex-col justify-center">
                     <div className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.08em] text-[#16A36A] mb-2.5 sm:mb-3">
-                      Managed B2B EPR Credit Exchange · India
+                      {t('hero.eyebrow')}
                     </div>
                     <h1 className="font-display text-[28px] sm:text-4xl lg:text-[44px] font-bold text-[#0A172A] leading-[1.12] tracking-[-0.02em] text-balance">
-                      India&apos;s EPR Credit Trading Marketplace
+                      {t('hero.title')}
                     </h1>
                     <p className="mt-3.5 sm:mt-4 text-sm sm:text-base text-[#475569] leading-relaxed max-w-xl">
-                      Connect with EPR Credit Buyers and Sellers. Submit Your Quantity and Expected Rate. Let EPR Bazaar
-                      Manage the Negotiations.
+                      {t('hero.subtitle')}
                     </p>
 
                     <div className="mt-6 sm:mt-7 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3">
                       <Button variant="primary" onClick={() => navigatePublic('buy-credits')} className="w-full sm:w-auto">
-                        Buy EPR Credits
+                        {t('hero.buyCta')}
                         <ArrowRight className="w-4 h-4" />
                       </Button>
                       <Button variant="emerald" onClick={() => navigatePublic('sell-credits')} className="w-full sm:w-auto">
-                        Sell EPR Credits
+                        {t('hero.sellCta')}
                       </Button>
                       <Button
                         variant="secondary"
                         onClick={() => navigatePublic('marketplace')}
                         className="col-span-2 sm:col-span-1 w-full sm:w-auto"
                       >
-                        Explore Marketplace
+                        {t('hero.exploreCta')}
                       </Button>
                     </div>
 
                     <div className="mt-6 sm:mt-8 pt-5 sm:pt-6 border-t border-[#E2E8F0] grid grid-cols-3 gap-3 sm:gap-4 max-w-lg">
                       <div>
                         <div className="font-mono text-sm sm:text-lg font-bold text-[#0A172A] tabular-nums">
-                          {categories.length} Categories
+                          {categories.length} {t('hero.statCategories')}
                         </div>
-                        <div className="text-[11px] sm:text-xs text-[#64748B] leading-snug mt-0.5">Active EPR credit classes</div>
+                        <div className="text-[11px] sm:text-xs text-[#64748B] leading-snug mt-0.5">{t('hero.statCategoriesDesc')}</div>
                       </div>
                       <div>
-                        <div className="font-mono text-sm sm:text-lg font-bold text-[#16A36A] tabular-nums">100% Managed</div>
-                        <div className="text-[11px] sm:text-xs text-[#64748B] leading-snug mt-0.5">Confidential facilitator desk</div>
+                        <div className="font-mono text-sm sm:text-lg font-bold text-[#16A36A] tabular-nums">{t('hero.statManaged')}</div>
+                        <div className="text-[11px] sm:text-xs text-[#64748B] leading-snug mt-0.5">{t('hero.statManagedDesc')}</div>
                       </div>
                       <div>
-                        <div className="font-mono text-sm sm:text-lg font-bold text-[#0A172A] tabular-nums">Zero Direct</div>
-                        <div className="text-[11px] sm:text-xs text-[#64748B] leading-snug mt-0.5">Counterparty privacy protected</div>
+                        <div className="font-mono text-sm sm:text-lg font-bold text-[#0A172A] tabular-nums">{t('hero.statZeroDirect')}</div>
+                        <div className="text-[11px] sm:text-xs text-[#64748B] leading-snug mt-0.5">{t('hero.statZeroDirectDesc')}</div>
                       </div>
                     </div>
 
                     <div className="mt-5 pt-4 border-t border-[#F1F5F9] flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-[#334155]">
                       <span className="inline-flex items-center gap-1.5 font-semibold text-[#15803D]">
                         <ShieldCheck className="w-4 h-4 shrink-0" />
-                        CPCB Compliance Status: Aligned with Current EPR Guidelines
+                        {t('hero.cpcbAligned')}
                       </span>
                       <span aria-hidden="true" className="text-[#CBD5E1] hidden sm:inline">
                         ·
@@ -434,7 +441,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                         href="#cpcb-compliance-status"
                         className="font-semibold text-[#0A172A] hover:text-[#16A36A] underline underline-offset-2 transition-colors whitespace-nowrap"
                       >
-                        View Framework Details
+                        {t('hero.viewFramework')}
                       </a>
                     </div>
                   </div>
@@ -445,16 +452,16 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                       <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 sm:pb-4 border-b border-white/10">
                         <div>
                           <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#94A3B8]">
-                            {heroCardTab === 'rates' ? 'Official Desk Schedule' : 'Trading Portal Access'}
+                            {heroCardTab === 'rates' ? t('hero.officialDesk') : t('hero.portalAccess')}
                           </div>
                           <div className="text-sm font-semibold text-white mt-0.5">
                             {heroCardTab === 'rates'
-                              ? 'Published EPR Reference Rates'
+                              ? t('hero.publishedRatesHeading')
                               : role !== 'public'
-                              ? 'Active Trading Session'
+                              ? t('hero.activeSession')
                               : heroAuthMode === 'login'
-                              ? 'Buyer & Seller Login'
-                              : 'Create Corporate Trading Account'}
+                              ? t('hero.buyerSellerLogin')
+                              : t('hero.createAccount')}
                           </div>
                         </div>
 
@@ -474,7 +481,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                                 : 'text-[#CBD5E1] hover:text-white'
                             }`}
                           >
-                            Published Rates
+                            {t('hero.publishedRates')}
                           </button>
                           <button
                             type="button"
@@ -490,7 +497,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                                 : 'text-[#4ADE80] hover:text-white'
                             }`}
                           >
-                            {role !== 'public' ? 'My Account' : 'Login / Sign Up'}
+                            {role !== 'public' ? t('nav.myDashboard') : t('hero.loginSignUp')}
                           </button>
                         </div>
                       </div>
@@ -499,9 +506,9 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                         <>
                           {approvedRates.length === 0 ? (
                             <div className="my-8 sm:my-10 text-center space-y-2">
-                              <div className="text-sm font-semibold text-white">No reference rates published yet</div>
+                              <div className="text-sm font-semibold text-white">{t('hero.noRatesYet')}</div>
                               <p className="text-xs text-[#94A3B8] max-w-sm mx-auto">
-                                Approved category reference rates appear here automatically once published by EPR Bazaar.
+                                {t('hero.noRatesDesc')}
                               </p>
                             </div>
                           ) : (
@@ -551,10 +558,10 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                                 <table className="w-full text-left border-collapse">
                                   <thead>
                                     <tr className="text-[10px] uppercase tracking-[0.06em] text-[#94A3B8] border-b border-white/10">
-                                      <th className="py-2 pr-2 font-semibold">Category</th>
-                                      <th className="py-2 px-2 font-semibold">FY</th>
-                                      <th className="py-2 px-2 font-semibold text-right">Published Rate</th>
-                                      <th className="py-2 pl-2 font-semibold text-right">Trend</th>
+                                      <th className="py-2 pr-2 font-semibold">{t('hero.colCategory')}</th>
+                                      <th className="py-2 px-2 font-semibold">{t('hero.colFy')}</th>
+                                      <th className="py-2 px-2 font-semibold text-right">{t('hero.colPublishedRate')}</th>
+                                      <th className="py-2 pl-2 font-semibold text-right">{t('hero.colTrend')}</th>
                                     </tr>
                                   </thead>
                                   <tbody className="divide-y divide-white/10 text-xs font-mono tabular-nums">
@@ -598,14 +605,14 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                           )}
 
                           <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#94A3B8]">
-                            <span>Reference rates updated and approved by EPR Bazaar desk</span>
+                            <span>{t('hero.ratesFooterNote')}</span>
                             <div className="flex items-center gap-3">
                               <button
                                 type="button"
                                 onClick={() => setHeroCardTab('auth')}
                                 className="text-white hover:text-[#4ADE80] font-medium inline-flex items-center gap-1 py-1 cursor-pointer transition-colors"
                               >
-                                {role !== 'public' ? 'Open Dashboard' : 'Login / Sign Up'}
+                                {role !== 'public' ? t('hero.openDashboard') : t('hero.loginSignUp')}
                               </button>
                               <span aria-hidden="true" className="text-white/20">|</span>
                               <button
@@ -613,7 +620,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                                 onClick={() => navigatePublic('market-rates')}
                                 className="text-[#4ADE80] hover:underline font-medium inline-flex items-center gap-1 py-1 cursor-pointer"
                               >
-                                Open Rate Board <ChevronRight className="w-3.5 h-3.5" />
+                                {t('hero.openRateBoard')} <ChevronRight className="w-3.5 h-3.5" />
                               </button>
                             </div>
                           </div>
@@ -624,13 +631,13 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                             <div className="my-6 space-y-4">
                               <div className="rounded-lg bg-white/5 border border-white/10 p-4 space-y-2">
                                 <div className="text-xs uppercase tracking-wider text-[#4ADE80] font-semibold">
-                                  Signed In · {role.toUpperCase()} Portal
+                                  {t('hero.activeSession')} · {role.toUpperCase()}
                                 </div>
                                 <div className="text-sm font-semibold text-white">
                                   {authUser?.displayName || authUser?.email || 'Verified Trading Account'}
                                 </div>
                                 <p className="text-xs text-[#CBD5E1] leading-relaxed">
-                                  Continue directly to your trading dashboard to submit requirements, publish selling rates, or manage active enquiries.
+                                  {t('hero.signedInDesc')}
                                 </p>
                               </div>
                               <Button
@@ -638,7 +645,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                                 className="w-full"
                                 onClick={returnToPortalDashboard}
                               >
-                                Open My Dashboard
+                                {t('hero.openMyDashboard')}
                                 <ArrowRight className="w-4 h-4" />
                               </Button>
                             </div>
@@ -658,7 +665,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                                       : 'text-[#CBD5E1] hover:text-white'
                                   }`}
                                 >
-                                  Login
+                                  {t('hero.login')}
                                 </button>
                                 <button
                                   type="button"
@@ -672,14 +679,14 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                                       : 'text-[#CBD5E1] hover:text-white'
                                   }`}
                                 >
-                                  Sign Up
+                                  {t('hero.signUp')}
                                 </button>
                               </div>
 
                               {/* Role Choice: Buyer vs Seller */}
                               <div className="space-y-2">
                                 <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#94A3B8]">
-                                  Select Account Type
+                                  {t('hero.selectAccountType')}
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                   <button
@@ -692,7 +699,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                                     }`}
                                   >
                                     <div className="flex items-center justify-between gap-2">
-                                      <span className="text-xs font-semibold text-white">Corporate Buyer</span>
+                                      <span className="text-xs font-semibold text-white">{t('hero.corporateBuyer')}</span>
                                       <span
                                         className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
                                           heroAuthRole === 'buyer' ? 'border-[#4ADE80]' : 'border-white/30'
@@ -704,7 +711,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                                       </span>
                                     </div>
                                     <div className="text-[11px] text-[#94A3B8] mt-1">
-                                      PIBOs &amp; Brand Owners buying EPR credits
+                                      {t('hero.corporateBuyerDesc')}
                                     </div>
                                   </button>
 
@@ -718,7 +725,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                                     }`}
                                   >
                                     <div className="flex items-center justify-between gap-2">
-                                      <span className="text-xs font-semibold text-white">Authorized Seller</span>
+                                      <span className="text-xs font-semibold text-white">{t('hero.authorizedSeller')}</span>
                                       <span
                                         className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
                                           heroAuthRole === 'seller' ? 'border-[#4ADE80]' : 'border-white/30'
@@ -730,7 +737,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                                       </span>
                                     </div>
                                     <div className="text-[11px] text-[#94A3B8] mt-1">
-                                      CPCB/SPCB Recyclers listing selling rates
+                                      {t('hero.authorizedSellerDesc')}
                                     </div>
                                   </button>
                                 </div>
@@ -768,17 +775,19 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                                 </svg>
                                 <span>
                                   {heroAuthLoading
-                                    ? 'Connecting to Google...'
+                                    ? t('hero.connectingGoogle')
                                     : heroAuthMode === 'login'
-                                    ? `Login with Google as ${heroAuthRole === 'buyer' ? 'Buyer' : 'Seller'}`
-                                    : `Sign Up with Google as ${heroAuthRole === 'buyer' ? 'Buyer' : 'Seller'}`}
+                                    ? heroAuthRole === 'buyer'
+                                      ? t('hero.loginGoogleBuyer')
+                                      : t('hero.loginGoogleSeller')
+                                    : heroAuthRole === 'buyer'
+                                    ? t('hero.signupGoogleBuyer')
+                                    : t('hero.signupGoogleSeller')}
                                 </span>
                               </button>
 
                               <p className="text-[11px] text-[#94A3B8] leading-relaxed">
-                                {heroAuthMode === 'login'
-                                  ? 'Instant Google Sign-In for registered Buyers and Sellers. First-time corporate users complete GSTIN & EPR onboarding automatically.'
-                                  : 'New corporate buyers and authorized recyclers authenticate with Google and complete a 1-minute GSTIN, mobile & EPR registration profile.'}
+                                {heroAuthMode === 'login' ? t('hero.loginHint') : t('hero.signupHint')}
                               </p>
                             </div>
                           )}
@@ -790,14 +799,14 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                               className="text-[#CBD5E1] hover:text-white inline-flex items-center gap-1 py-1 cursor-pointer"
                             >
                               <Lock className="w-3 h-3" />
-                              Facilitator / Admin Login
+                              {t('hero.staffLogin')}
                             </button>
                             <button
                               type="button"
                               onClick={() => setHeroCardTab('rates')}
                               className="text-[#4ADE80] hover:underline font-medium inline-flex items-center gap-1 py-1 cursor-pointer"
                             >
-                              View Published Rates <ChevronRight className="w-3.5 h-3.5" />
+                              {t('hero.viewPublishedRates')} <ChevronRight className="w-3.5 h-3.5" />
                             </button>
                           </div>
                         </>
@@ -840,14 +849,14 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
               <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
                 <div>
                   <div className="text-xs font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-                    Supported Environmental Credits
+                    {t('categories.eyebrow')}
                   </div>
                   <h2 className="font-display text-2xl sm:text-[28px] font-bold text-[#0A172A] mt-1">
-                    EPR Credit Categories
+                    {t('categories.title')}
                   </h2>
                 </div>
                 <Button variant="secondary" size="sm" onClick={() => navigatePublic('market-rates')}>
-                  View Rate Board
+                  {t('categories.viewRateBoard')}
                 </Button>
               </div>
 
@@ -855,7 +864,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                 <EmptyState
                   title="No EPR categories configured yet"
                   description="Supported EPR trading categories (Plastic Cat I–IV, E-Waste, Battery, Tyre, Used Oil) will appear here once published."
-                  actionLabel="Sign In"
+                  actionLabel={t('hero.login')}
                   onAction={() => navigatePublic('login')}
                 />
               ) : (
@@ -876,18 +885,18 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                           </div>
                           <h3 className="font-display text-base font-semibold text-[#0A172A] mt-2">{cat.name}</h3>
                           <p className="mt-1.5 text-xs text-[#475569] leading-relaxed line-clamp-2">
-                            {cat.description || 'Managed B2B EPR credit trading category.'}
+                            {cat.description || t('categories.defaultDesc')}
                           </p>
                         </div>
                         <div className="mt-4 pt-3 border-t border-[#F1F5F9] flex items-center justify-between gap-2 text-xs">
                           <div>
-                            <div className="text-[10px] uppercase tracking-wider text-[#64748B]">Reference Rate</div>
+                            <div className="text-[10px] uppercase tracking-wider text-[#64748B]">{t('categories.referenceRate')}</div>
                             <div className="font-mono font-semibold text-[#0A172A] tabular-nums mt-0.5">
-                              {rate ? `${formatINR(rate.rate)}/${rate.unit}` : 'Upon Enquiry'}
+                              {rate ? `${formatINR(rate.rate)}/${rate.unit}` : t('overview.uponEnquiry')}
                             </div>
                           </div>
                           <div className="text-right">
-                            <div className="text-[10px] uppercase tracking-wider text-[#64748B]">Year</div>
+                            <div className="text-[10px] uppercase tracking-wider text-[#64748B]">{t('categories.year')}</div>
                             <div className="font-mono font-medium text-[#475569] tabular-nums mt-0.5">
                               {rate?.financialYear || 'FY 2025-26'}
                             </div>
@@ -905,32 +914,31 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
               <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-14">
                 <div className="max-w-2xl mb-10">
                   <div className="text-xs font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-                    Structured B2B Workflow
+                    {t('how.eyebrow')}
                   </div>
                   <h2 className="font-display text-2xl sm:text-[28px] font-bold text-[#0A172A] mt-1">
-                    How ETP – EPR Bazaar Works
+                    {t('how.title')}
                   </h2>
                   <p className="mt-2 text-sm text-[#475569]">
-                    Buyers and sellers submit quantities and target rates independently. ETP matches compatible orders and
-                    manages every negotiation privately.
+                    {t('how.subtitle')}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                   <div className="bg-[#F4F7FB] border border-[#E2E8F0] rounded-lg p-6">
                     <div className="flex items-center justify-between pb-4 border-b border-[#E2E8F0]">
-                      <h3 className="font-display text-lg font-semibold text-[#0A172A]">For EPR Credit Buyers</h3>
+                      <h3 className="font-display text-lg font-semibold text-[#0A172A]">{t('how.forBuyers')}</h3>
                       <Button variant="primary" size="sm" onClick={() => navigatePublic('login')}>
-                        Start Buying
+                        {t('floating.startBuying')}
                       </Button>
                     </div>
                     <ol className="mt-4 space-y-3">
                       {[
-                        'Register corporate account via Google Sign-In and complete KYC verification.',
-                        'Submit required EPR category, financial year, quantity, and maximum buying rate.',
-                        'Receive automatic matching opportunity alerts when compatible inventory is found.',
-                        'Review facilitated offers and submit counteroffers through EPR Bazaar.',
-                        'Complete order confirmation, invoicing, and credit transfer tracking.',
+                        t('how.buyerStep1'),
+                        t('how.buyerStep2'),
+                        t('how.buyerStep3'),
+                        t('how.buyerStep4'),
+                        t('how.buyerStep5'),
                       ].map((step, i) => (
                         <li key={i} className="flex items-start gap-3 text-sm text-[#334155]">
                           <span className="font-mono text-xs font-bold text-[#10233F] bg-white border border-[#CBD5E1] rounded w-6 h-6 flex items-center justify-center shrink-0 mt-0.5">
@@ -944,18 +952,18 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
 
                   <div className="bg-[#F4F7FB] border border-[#E2E8F0] rounded-lg p-6">
                     <div className="flex items-center justify-between pb-4 border-b border-[#E2E8F0]">
-                      <h3 className="font-display text-lg font-semibold text-[#0A172A]">For EPR Credit Sellers</h3>
+                      <h3 className="font-display text-lg font-semibold text-[#0A172A]">{t('how.forSellers')}</h3>
                       <Button variant="emerald" size="sm" onClick={() => navigatePublic('login')}>
-                        Start Selling
+                        {t('floating.startSelling')}
                       </Button>
                     </div>
                     <ol className="mt-4 space-y-3">
                       {[
-                        'Register recycler/processor account via Google Sign-In and verify EPR registration.',
-                        'Submit available credit quantity, certificate reference, and expected selling rate.',
-                        'Get notified when ETP matches your listing against verified buyer enquiries.',
-                        'Review facilitated offers or propose revised pricing via EPR Bazaar.',
-                        'Complete credit transfer verification and payment settlement tracking.',
+                        t('how.sellerStep1'),
+                        t('how.sellerStep2'),
+                        t('how.sellerStep3'),
+                        t('how.sellerStep4'),
+                        t('how.sellerStep5'),
                       ].map((step, i) => (
                         <li key={i} className="flex items-start gap-3 text-sm text-[#334155]">
                           <span className="font-mono text-xs font-bold text-[#15803D] bg-white border border-[#86EFAC] rounded w-6 h-6 flex items-center justify-center shrink-0 mt-0.5">
@@ -974,49 +982,25 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
             <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-14">
               <div className="mb-8">
                 <div className="text-xs font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-                  Platform Capabilities
+                  {t('why.eyebrow')}
                 </div>
                 <h2 className="font-display text-2xl sm:text-[28px] font-bold text-[#0A172A] mt-1">
-                  Why Institutional Participants Choose EPR Bazaar
+                  {t('why.title')}
                 </h2>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {[
-                  {
-                    icon: Building2,
-                    title: 'Buyer & Seller Connections',
-                    desc: 'Verified B2B network connecting PIBOs, producers, brand owners, and registered waste processors across India.',
-                  },
-                  {
-                    icon: SlidersHorizontal,
-                    title: 'Automated Rate Matching',
-                    desc: 'ETP Matching Engine evaluates category, subcategory, financial year, quantity, and bid-ask rate alignment.',
-                  },
-                  {
-                    icon: ShieldCheck,
-                    title: 'Managed Negotiations',
-                    desc: 'Dedicated facilitators communicate separately with buyers and sellers, keeping private contacts confidential.',
-                  },
-                  {
-                    icon: CheckCircle2,
-                    title: 'Transparent Facilitated Offers',
-                    desc: 'Structured offers and counteroffers with clear GST breakdown, validity periods, and timestamped history.',
-                  },
-                  {
-                    icon: TrendingUp,
-                    title: 'Multiple EPR Categories',
-                    desc: 'Unified trading desk covering Plastic Cat I–IV, E-Waste, Battery, Tyre, and Used Oil EPR credits.',
-                  },
-                  {
-                    icon: Lock,
-                    title: 'End-to-End Transaction Tracking',
-                    desc: 'Structured order milestones from deal confirmation and invoicing through credit transfer verification.',
-                  },
-                ].map((f) => {
+                  { icon: Building2, title: t('why.f1Title'), desc: t('why.f1Desc') },
+                  { icon: SlidersHorizontal, title: t('why.f2Title'), desc: t('why.f2Desc') },
+                  { icon: ShieldCheck, title: t('why.f3Title'), desc: t('why.f3Desc') },
+                  { icon: CheckCircle2, title: t('why.f4Title'), desc: t('why.f4Desc') },
+                  { icon: TrendingUp, title: t('why.f5Title'), desc: t('why.f5Desc') },
+                  { icon: Lock, title: t('why.f6Title'), desc: t('why.f6Desc') },
+                ].map((f, idx) => {
                   const Icon = f.icon;
                   return (
-                    <div key={f.title} className="bg-white border border-[#E2E8F0] rounded-lg p-5">
+                    <div key={idx} className="bg-white border border-[#E2E8F0] rounded-lg p-5">
                       <Icon className="w-5 h-5 text-[#10233F]" />
                       <h3 className="font-display text-base font-semibold text-[#0A172A] mt-3">{f.title}</h3>
                       <p className="mt-1.5 text-sm text-[#475569] leading-relaxed">{f.desc}</p>
@@ -1038,10 +1022,10 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
               <div>
                 <div className="mb-6">
                   <h2 className="font-display text-2xl sm:text-[26px] font-bold text-[#0A172A]">
-                    Pan-India EPR Credit Trading Coverage
+                    {t('section.panIndiaCoverage')}
                   </h2>
                   <p className="text-sm text-[#475569] mt-1 max-w-3xl">
-                    Connecting corporate PIBOs and CPCB/SPCB-authorized recyclers across all 28 Indian States and 8 Union Territories with managed trade facilitation from our Kolkata headquarters.
+                    {t('panIndia.subtitle')}
                   </p>
                 </div>
 
@@ -1058,7 +1042,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                         </div>
                         <p className="mt-2 text-xs font-medium text-[#334155] leading-relaxed">{region.states}</p>
                         <p className="mt-2 text-xs text-[#64748B] leading-relaxed">
-                          <span className="font-semibold text-[#475569]">Key Hubs:</span> {region.keyHubs}
+                          <span className="font-semibold text-[#475569]">{t('panIndia.keyHubs')}:</span> {region.keyHubs}
                         </p>
                       </div>
                       <p className="mt-3 pt-3 border-t border-[#F1F5F9] text-xs text-[#475569] leading-relaxed">
@@ -1073,22 +1057,27 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
                   <div>
                     <h2 className="font-display text-2xl sm:text-[26px] font-bold text-[#0A172A]">
-                      Frequently Asked Questions
+                      {t('section.faq')}
                     </h2>
                     <p className="text-sm text-[#475569] mt-1">
-                      Direct answers on EPR credit categories, CPCB compliance workflows, and managed settlements across India.
+                      {t('faq.subtitle')}
                     </p>
                   </div>
                   <Button variant="secondary" onClick={() => navigatePublic('faq')}>
-                    View All {CORE_EPR_FAQS.length} Questions
+                    {t('faq.viewAll')} ({CORE_EPR_FAQS.length})
                   </Button>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {CORE_EPR_FAQS.slice(0, 4).map((item, idx) => {
+                  {[
+                    { q: t('faq.q1'), a: t('faq.a1') },
+                    { q: t('faq.q2'), a: t('faq.a2') },
+                    { q: t('faq.q3'), a: t('faq.a3') },
+                    { q: t('faq.q4'), a: t('faq.a4') },
+                  ].map((item, idx) => {
                     const isOpen = openFaqIndex === idx;
                     return (
-                      <div key={item.q} className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
+                      <div key={idx} className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
                         <button
                           type="button"
                           onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
@@ -1115,23 +1104,22 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
               <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
                 <div>
                   <h2 className="font-display text-2xl sm:text-[28px] font-bold">
-                    Start Your EPR Credit Trading Journey
+                    {t('cta.title')}
                   </h2>
                   <p className="mt-1.5 text-sm text-[#CBD5E1] max-w-xl">
-                    Submit a buyer requirement or list available EPR inventory today. Our facilitation desk coordinates the
-                    entire transaction lifecycle.
+                    {t('cta.subtitle')}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-3 shrink-0">
                   <Button variant="emerald" onClick={() => navigatePublic('login')}>
-                    Access Trading Portal
+                    {t('cta.accessPortal')}
                   </Button>
                   <Button
                     variant="secondary"
                     onClick={() => navigatePublic('contact')}
                     className="bg-white/10 text-white border-white/25 hover:bg-white/20"
                   >
-                    Speak with Facilitation Desk
+                    {t('cta.speakDesk')}
                   </Button>
                 </div>
               </div>
@@ -1144,15 +1132,15 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <div className="text-xs font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-                  Anonymized Inventory Explorer
+                  {t('market.eyebrow')}
                 </div>
-                <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0A172A] mt-1">EPR Marketplace</h1>
+                <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0A172A] mt-1">{t('market.title')}</h1>
                 <p className="text-sm text-[#475569] mt-1">
-                  Browse verified available EPR credit lots. Seller identities are kept strictly confidential.
+                  {t('market.subtitle')}
                 </p>
               </div>
               <Button variant="primary" onClick={() => navigatePublic('login')}>
-                Submit Requirement to Match
+                {t('market.submitReqBtn')}
               </Button>
             </div>
 
@@ -1163,7 +1151,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                   type="text"
                   value={marketSearch}
                   onChange={(e) => setMarketSearch(e.target.value)}
-                  placeholder="Search listing ID or category..."
+                  placeholder={t('market.searchPlaceholder')}
                   className="w-full h-10 pl-9 pr-3 text-sm border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#1E3A8A]"
                 />
               </div>
@@ -1172,7 +1160,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                 onChange={(e) => setMarketCategoryFilter(e.target.value)}
                 className="h-10 px-3 text-sm border border-[#CBD5E1] rounded-lg bg-white"
               >
-                <option value="ALL">All EPR Categories</option>
+                <option value="ALL">{t('market.allCategories')}</option>
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
@@ -1182,7 +1170,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                 onChange={(e) => setMarketFyFilter(e.target.value)}
                 className="h-10 px-3 text-sm border border-[#CBD5E1] rounded-lg bg-white"
               >
-                <option value="ALL">All Financial Years</option>
+                <option value="ALL">{t('market.allYears')}</option>
                 <option value="FY 2024-25">FY 2024-25</option>
                 <option value="FY 2025-26">FY 2025-26</option>
                 <option value="FY 2026-27">FY 2026-27</option>
@@ -1195,7 +1183,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                   setMarketFyFilter('ALL');
                 }}
               >
-                Reset Filters
+                {t('offers.resetFilters')}
               </Button>
             </div>
 
@@ -1203,7 +1191,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
               <EmptyState
                 title="No seller listings available"
                 description="Approved EPR credit listings from verified recyclers will appear here in real time."
-                actionLabel="List EPR Credits"
+                actionLabel={t('catDetail.listSellerCredits')}
                 onAction={() => navigatePublic('login')}
               />
             ) : (
@@ -1222,20 +1210,20 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                       </div>
                       <div className="grid grid-cols-2 gap-3 pt-2.5 border-t border-[#F1F5F9]">
                         <div>
-                          <div className="text-[10px] uppercase tracking-wider text-[#64748B]">Asking Rate</div>
+                          <div className="text-[10px] uppercase tracking-wider text-[#64748B]">{t('market.askingRate')}</div>
                           <div className="font-mono text-base font-bold text-[#15803D] tabular-nums mt-0.5">
                             {formatINR(l.askingRate)}/{l.unit}
                           </div>
                         </div>
                         <div className="text-right">
-                          <div className="text-[10px] uppercase tracking-wider text-[#64748B]">Available Qty</div>
+                          <div className="text-[10px] uppercase tracking-wider text-[#64748B]">{t('offers.availableQty')}</div>
                           <div className="font-mono text-sm font-semibold text-[#0A172A] tabular-nums mt-0.5">
                             {l.remainingQty.toLocaleString('en-IN')} {l.unit}
                           </div>
                         </div>
                       </div>
                       <Button variant="emerald" className="w-full" onClick={() => navigatePublic('login')}>
-                        Request Match
+                        {t('market.requestMatch')}
                       </Button>
                     </div>
                   ))}
@@ -1247,14 +1235,14 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                     <table className="w-full text-left border-collapse">
                       <thead>
                         <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-                          <th className="py-3 px-4">Lot Reference</th>
-                          <th className="py-3 px-4">EPR Category</th>
-                          <th className="py-3 px-4">Subcategory</th>
-                          <th className="py-3 px-4">Financial Year</th>
-                          <th className="py-3 px-4 text-right">Available Qty</th>
-                          <th className="py-3 px-4 text-right">Asking Rate</th>
-                          <th className="py-3 px-4">Status</th>
-                          <th className="py-3 px-4 text-right">Action</th>
+                          <th className="py-3 px-4">{t('market.lotRef')}</th>
+                          <th className="py-3 px-4">{t('hero.colCategory')}</th>
+                          <th className="py-3 px-4">{t('market.subcategory')}</th>
+                          <th className="py-3 px-4">{t('market.financialYear')}</th>
+                          <th className="py-3 px-4 text-right">{t('offers.availableQty')}</th>
+                          <th className="py-3 px-4 text-right">{t('market.askingRate')}</th>
+                          <th className="py-3 px-4">{t('market.status')}</th>
+                          <th className="py-3 px-4 text-right">{t('market.action')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#F1F5F9] text-sm">
@@ -1273,7 +1261,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                             <td className="py-3 px-4"><StatusBadge status={l.status} /></td>
                             <td className="py-3 px-4 text-right">
                               <Button variant="emerald" size="sm" onClick={() => navigatePublic('login')}>
-                                Request Match
+                                {t('market.requestMatch')}
                               </Button>
                             </td>
                           </tr>
@@ -1290,13 +1278,13 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <div className="text-xs font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-                  Official Desk Schedule
+                  {t('hero.officialDesk')}
                 </div>
                 <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0A172A] mt-1">
-                  Published EPR Market Rates
+                  {t('rates.title')}
                 </h1>
                 <p className="text-xs sm:text-sm text-[#475569] mt-1">
-                  Indicative category-wise EPR credit rates published and updated by the EPR Bazaar trading desk.
+                  {t('rates.subtitle')}
                 </p>
               </div>
               <div className="flex flex-wrap gap-3">
@@ -1305,7 +1293,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                   onChange={(e) => setRateBoardCategory(e.target.value)}
                   className="h-10 px-3 text-sm border border-[#CBD5E1] rounded-lg bg-white"
                 >
-                  <option value="ALL">All Categories</option>
+                  <option value="ALL">{t('offers.allCategories')}</option>
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
@@ -1315,7 +1303,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                   onChange={(e) => setRateBoardFy(e.target.value)}
                   className="h-10 px-3 text-sm border border-[#CBD5E1] rounded-lg bg-white"
                 >
-                  <option value="ALL">All Financial Years</option>
+                  <option value="ALL">{t('market.allYears')}</option>
                   <option value="FY 2024-25">FY 2024-25</option>
                   <option value="FY 2025-26">FY 2025-26</option>
                   <option value="FY 2026-27">FY 2026-27</option>
@@ -1325,8 +1313,8 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
 
             {filteredRates.length === 0 ? (
               <EmptyState
-                title="No official EPR rates published for this filter"
-                description="Approved category reference rates appear here as soon as they are published by EPR Bazaar."
+                title={t('hero.noRatesYet')}
+                description={t('hero.noRatesDesc')}
               />
             ) : (
               <>
@@ -1338,7 +1326,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                         <div className="min-w-0">
                           <div className="font-display text-base font-bold text-[#0A172A]">{r.categoryName}</div>
                           <div className="font-mono text-xs text-[#64748B] mt-0.5">
-                            {r.financialYear} · Unit: {r.unit} · {r.trend || 'Stable'}
+                            {r.financialYear} · {t('rates.unit')}: {r.unit} · {r.trend || 'Stable'}
                           </div>
                         </div>
                         <div className="px-2.5 py-1.5 rounded-lg bg-[#F0FDF4] border border-[#BBF7D0] text-right shrink-0">
@@ -1351,9 +1339,9 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                         {r.notes || 'Official reference quote'}
                       </div>
                       <div className="pt-2.5 border-t border-[#F1F5F9] flex items-center justify-between gap-3">
-                        <span className="font-mono text-[11px] text-[#64748B]">Updated {formatTime(r.updatedAt)}</span>
+                        <span className="font-mono text-[11px] text-[#64748B]">{formatTime(r.updatedAt)}</span>
                         <Button variant="secondary" size="sm" onClick={() => navigatePublic('login')}>
-                          Trade Category
+                          {t('rates.tradeCategory')}
                         </Button>
                       </div>
                     </div>
@@ -1366,14 +1354,14 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                     <table className="w-full text-left border-collapse">
                       <thead>
                         <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-                          <th className="py-3 px-4">EPR Category</th>
-                          <th className="py-3 px-4">Financial Year</th>
-                          <th className="py-3 px-4">Unit</th>
-                          <th className="py-3 px-4 text-right text-[#10233F]">Published Rate</th>
-                          <th className="py-3 px-4">Trend</th>
-                          <th className="py-3 px-4">Desk Notes</th>
-                          <th className="py-3 px-4">Last Updated</th>
-                          <th className="py-3 px-4 text-right">Action</th>
+                          <th className="py-3 px-4">{t('hero.colCategory')}</th>
+                          <th className="py-3 px-4">{t('market.financialYear')}</th>
+                          <th className="py-3 px-4">{t('rates.unit')}</th>
+                          <th className="py-3 px-4 text-right text-[#10233F]">{t('hero.colPublishedRate')}</th>
+                          <th className="py-3 px-4">{t('hero.colTrend')}</th>
+                          <th className="py-3 px-4">{t('rates.deskNotes')}</th>
+                          <th className="py-3 px-4">{t('rates.lastUpdated')}</th>
+                          <th className="py-3 px-4 text-right">{t('market.action')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#F1F5F9] text-sm">
@@ -1394,7 +1382,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                             <td className="py-3 px-4 font-mono text-xs text-[#64748B]">{formatTime(r.updatedAt)}</td>
                             <td className="py-3 px-4 text-right">
                               <Button variant="secondary" size="sm" onClick={() => navigatePublic('login')}>
-                                Trade Category
+                                {t('rates.tradeCategory')}
                               </Button>
                             </td>
                           </tr>
@@ -1413,7 +1401,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
               onClick={() => navigatePublic('home')}
               className="text-xs font-semibold text-[#1E3A8A] hover:underline cursor-pointer"
             >
-              ← Back to All Categories
+              ← {t('catDetail.back')}
             </button>
             <div className="bg-white border border-[#E2E8F0] rounded-lg p-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
@@ -1426,10 +1414,10 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                 </div>
                 <div className="flex gap-3">
                   <Button variant="primary" onClick={() => navigatePublic('login')}>
-                    Submit Buyer Requirement
+                    {t('catDetail.submitBuyerReq')}
                   </Button>
                   <Button variant="emerald" onClick={() => navigatePublic('login')}>
-                    List Seller Credits
+                    {t('catDetail.listSellerCredits')}
                   </Button>
                 </div>
               </div>
@@ -1441,25 +1429,25 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                 return (
                   <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6 border-t border-[#E2E8F0]">
                     <div>
-                      <div className="text-xs text-[#64748B]">Published Reference Rate</div>
+                      <div className="text-xs text-[#64748B]">{t('categories.referenceRate')}</div>
                       <div className="font-mono text-xl font-bold text-[#15803D] mt-1">
-                        {r ? `${formatINR(r.rate)}/${r.unit}` : 'Upon Enquiry'}
+                        {r ? `${formatINR(r.rate)}/${r.unit}` : t('overview.uponEnquiry')}
                       </div>
                     </div>
                     <div>
-                      <div className="text-xs text-[#64748B]">Financial Year</div>
+                      <div className="text-xs text-[#64748B]">{t('market.financialYear')}</div>
                       <div className="font-mono text-xl font-bold text-[#0A172A] mt-1">
                         {r?.financialYear || 'FY 2025-26'}
                       </div>
                     </div>
                     <div>
-                      <div className="text-xs text-[#64748B]">Market Trend</div>
+                      <div className="text-xs text-[#64748B]">{t('catDetail.marketTrend')}</div>
                       <div className="font-mono text-xl font-bold text-[#1E3A8A] mt-1">
                         {r?.trend || 'Stable'}
                       </div>
                     </div>
                     <div>
-                      <div className="text-xs text-[#64748B]">Available Inventory</div>
+                      <div className="text-xs text-[#64748B]">{t('catDetail.availableInventory')}</div>
                       <div className="font-mono text-xl font-bold text-[#0A172A] mt-1">
                         {availVol.toLocaleString('en-IN')} {selectedCategory.unit}
                       </div>
@@ -1470,7 +1458,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
 
               <div className="mt-6 pt-6 border-t border-[#E2E8F0] grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <h3 className="font-display text-sm font-semibold text-[#0A172A]">Supported Subcategories</h3>
+                  <h3 className="font-display text-sm font-semibold text-[#0A172A]">{t('catDetail.supportedSubs')}</h3>
                   {selectedCatSubcategories.length === 0 ? (
                     <p className="text-xs text-[#64748B] mt-2">No subcategories configured yet.</p>
                   ) : (
@@ -1485,7 +1473,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                   )}
                 </div>
                 <div>
-                  <h3 className="font-display text-sm font-semibold text-[#0A172A]">Applicable Financial Years</h3>
+                  <h3 className="font-display text-sm font-semibold text-[#0A172A]">{t('catDetail.applicableFys')}</h3>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {(selectedCategory.financialYears || ['FY 2024-25', 'FY 2025-26', 'FY 2026-27']).map((fy) => (
                       <span
@@ -1505,30 +1493,27 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
             <div className="bg-white border border-[#E2E8F0] rounded-lg p-8">
               <div className="text-xs font-semibold uppercase tracking-[0.06em] text-[#16A36A]">
                 {publicPage === 'buy-credits'
-                  ? 'Buyer Information'
+                  ? t('process.buyerInfo')
                   : publicPage === 'sell-credits'
-                  ? 'Seller Information'
-                  : 'Trading Process'}
+                  ? t('process.sellerInfo')
+                  : t('process.tradingProcess')}
               </div>
               <h1 className="font-display text-3xl font-bold text-[#0A172A] mt-1">
                 {publicPage === 'buy-credits'
-                  ? 'Buy EPR Credits Through Managed Matching'
+                  ? t('process.buyTitle')
                   : publicPage === 'sell-credits'
-                  ? 'Sell EPR Credits to Verified Corporate Buyers'
-                  : 'How ETP – EPR Bazaar Coordinates Every Transaction'}
+                  ? t('process.sellTitle')
+                  : t('process.howTitle')}
               </h1>
               <p className="mt-3 text-sm text-[#475569] max-w-3xl leading-relaxed">
-                ETP – EPR Bazaar eliminates fragmented broker outreach. Buyers submit exact category, financial year,
-                tonnage, and maximum buying rate. Sellers list verified inventory and asking rates. ETP matches
-                compatible requirements automatically and assigns a dedicated facilitator to manage offers,
-                counteroffers, invoicing, and transfer verification.
+                {t('process.body')}
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Button variant="primary" onClick={() => navigatePublic('login')}>
-                  {publicPage === 'sell-credits' ? 'Seller Google Sign-In' : 'Buyer Google Sign-In'}
+                  {publicPage === 'sell-credits' ? t('process.sellerGoogle') : t('process.buyerGoogle')}
                 </Button>
                 <Button variant="secondary" onClick={() => navigatePublic('market-rates')}>
-                  View Market Rate Board
+                  {t('categories.viewRateBoard')}
                 </Button>
               </div>
             </div>
@@ -1536,24 +1521,22 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
         ) : publicPage === 'about' ? (
           <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
             <div className="bg-white border border-[#E2E8F0] rounded-lg p-8">
-              <div className="text-xs font-semibold uppercase tracking-[0.06em] text-[#64748B]">About the Company</div>
-              <h1 className="font-display text-3xl font-bold text-[#0A172A] mt-1">About ETP – EPR Bazaar</h1>
+              <div className="text-xs font-semibold uppercase tracking-[0.06em] text-[#64748B]">{t('about.eyebrow')}</div>
+              <h1 className="font-display text-3xl font-bold text-[#0A172A] mt-1">{t('about.title')}</h1>
               <p className="mt-4 text-sm text-[#475569] leading-relaxed max-w-3xl">
-                ETP – EPR Bazaar is a private B2B environmental credit trading marketplace operated by{' '}
-                <strong className="text-[#0A172A]">NYANVI ECOCLEAN PRIVATE LIMITED</strong> (CIN:
-                U38220WB2024PTC274770), headquartered in Kolkata, West Bengal.
+                {t('about.body')}
               </p>
               <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6 border-t border-[#E2E8F0] text-sm">
                 <div>
-                  <div className="text-xs text-[#64748B]">Corporate Entity</div>
+                  <div className="text-xs text-[#64748B]">{t('about.corporateEntity')}</div>
                   <div className="font-semibold text-[#0A172A] mt-0.5">NYANVI ECOCLEAN PRIVATE LIMITED</div>
                 </div>
                 <div>
-                  <div className="text-xs text-[#64748B]">Corporate Identity Number</div>
+                  <div className="text-xs text-[#64748B]">{t('about.cinLabel')}</div>
                   <div className="font-mono font-semibold text-[#0A172A] mt-0.5">U38220WB2024PTC274770</div>
                 </div>
                 <div>
-                  <div className="text-xs text-[#64748B]">Registered Office</div>
+                  <div className="text-xs text-[#64748B]">{t('footer.registeredOffice')}</div>
                   <div className="text-[#334155] mt-0.5">4th Floor, Saket Building, 44, Park St, Kolkata 700016</div>
                 </div>
               </div>
@@ -1564,15 +1547,15 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
               <div className="lg:col-span-5 space-y-4">
                 <div className="bg-white border border-[#E2E8F0] rounded-lg p-6">
-                  <h1 className="font-display text-2xl font-bold text-[#0A172A]">Contact EPR Bazaar</h1>
+                  <h1 className="font-display text-2xl font-bold text-[#0A172A]">{t('contact.title')}</h1>
                   <div className="mt-6 space-y-4 text-sm text-[#334155]">
                     <div>
-                      <div className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">Operator</div>
+                      <div className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">{t('contact.operator')}</div>
                       <div className="font-semibold text-[#0A172A] mt-0.5">NYANVI ECOCLEAN PRIVATE LIMITED</div>
                       <div className="font-mono text-xs text-[#64748B]">CIN: U38220WB2024PTC274770</div>
                     </div>
                     <div>
-                      <div className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">Address</div>
+                      <div className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">{t('contact.address')}</div>
                       <div className="mt-0.5">
                         4th Floor, Saket Building, 44, Park St, Mullick Bazar, Park Street Area, Kolkata, West Bengal
                         700016, India.
@@ -1606,10 +1589,10 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
               </div>
 
               <div className="lg:col-span-7 bg-white border border-[#E2E8F0] rounded-lg p-6">
-                <h2 className="font-display text-lg font-semibold text-[#0A172A]">Send an Enquiry</h2>
+                <h2 className="font-display text-lg font-semibold text-[#0A172A]">{t('contact.sendEnquiry')}</h2>
                 {contactSubmitted ? (
                   <div className="mt-6 p-6 bg-[#DCFCE7] border border-[#86EFAC] rounded-lg">
-                    <div className="font-semibold text-[#15803D]">Enquiry Logged</div>
+                    <div className="font-semibold text-[#15803D]">{t('contact.enquiryLogged')}</div>
                     <p className="mt-1 text-sm text-[#166534]">
                       Thank you, {contactForm.name}. Please email info@eprbazaar.com or call +91 7439103014 for urgent desk
                       coordination.
@@ -1621,12 +1604,12 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                     onSubmit={(e) => {
                       e.preventDefault();
                       setContactSubmitted(true);
-                      addToast({ type: 'success', title: 'Enquiry noted' });
+                      addToast({ type: 'success', title: t('contact.enquiryLogged') });
                     }}
                   >
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-semibold text-[#334155] mb-1">Full Name *</label>
+                        <label className="block text-xs font-semibold text-[#334155] mb-1">{t('contact.fullName')} *</label>
                         <input
                           required
                           value={contactForm.name}
@@ -1635,7 +1618,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-[#334155] mb-1">Company Name *</label>
+                        <label className="block text-xs font-semibold text-[#334155] mb-1">{t('contact.companyName')} *</label>
                         <input
                           required
                           value={contactForm.company}
@@ -1644,7 +1627,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-[#334155] mb-1">Business Email *</label>
+                        <label className="block text-xs font-semibold text-[#334155] mb-1">{t('contact.businessEmail')} *</label>
                         <input
                           required
                           type="email"
@@ -1654,20 +1637,20 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-[#334155] mb-1">Account Type</label>
+                        <label className="block text-xs font-semibold text-[#334155] mb-1">{t('contact.accountType')}</label>
                         <select
                           value={contactForm.role}
                           onChange={(e) => setContactForm({ ...contactForm, role: e.target.value })}
                           className="w-full h-10 px-3 text-sm border border-[#CBD5E1] rounded-lg bg-white"
                         >
-                          <option>Buyer (PIBO / Producer)</option>
-                          <option>Seller (Authorized Recycler)</option>
+                          <option>{t('hero.corporateBuyer')}</option>
+                          <option>{t('hero.authorizedSeller')}</option>
                           <option>General / Partnership</option>
                         </select>
                       </div>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#334155] mb-1">Message *</label>
+                      <label className="block text-xs font-semibold text-[#334155] mb-1">{t('contact.message')} *</label>
                       <textarea
                         required
                         rows={4}
@@ -1676,7 +1659,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
                         className="w-full p-3 text-sm border border-[#CBD5E1] rounded-lg"
                       />
                     </div>
-                    <Button type="submit" variant="primary">Submit Enquiry</Button>
+                    <Button type="submit" variant="primary">{t('contact.submitEnquiry')}</Button>
                   </form>
                 )}
               </div>
@@ -1684,12 +1667,18 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
           </section>
         ) : publicPage === 'faq' ? (
           <section className="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-4">
-            <h1 className="font-display text-3xl font-bold text-[#0A172A]">Frequently Asked Questions</h1>
+            <h1 className="font-display text-3xl font-bold text-[#0A172A]">{t('section.faq')}</h1>
             <p className="text-sm text-[#475569]">
-              Authoritative answers about trading Plastic, E-Waste, Battery, Tyre, Used Oil, Paper, Glass, Metal, and ELV EPR credits across India on ETP – EPR Bazaar.
+              {t('faq.subtitle')}
             </p>
-            {CORE_EPR_FAQS.map((item, idx) => (
-              <div key={item.q} className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
+            {[
+              { q: t('faq.q1'), a: t('faq.a1') },
+              { q: t('faq.q2'), a: t('faq.a2') },
+              { q: t('faq.q3'), a: t('faq.a3') },
+              { q: t('faq.q4'), a: t('faq.a4') },
+              ...CORE_EPR_FAQS.slice(4),
+            ].map((item, idx) => (
+              <div key={idx} className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
                 <button
                   type="button"
                   onClick={() => setOpenFaqIndex(openFaqIndex === idx ? null : idx)}
@@ -1800,21 +1789,21 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
           <div className="space-y-3">
             <LogoMark dark onClick={() => navigatePublic('home')} />
             <p className="text-xs text-[#94A3B8] leading-relaxed">
-              Private B2B EPR Credit Trading Marketplace operated by{' '}
+              {t('footer.tagline')}{' '}
               <span className="text-white font-medium">NYANVI ECOCLEAN PRIVATE LIMITED</span>.
             </p>
             <div className="font-mono text-[11px] text-[#94A3B8]">CIN: U38220WB2024PTC274770</div>
           </div>
 
           <div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-white mb-3">Marketplace</div>
+            <div className="text-xs font-semibold uppercase tracking-wider text-white mb-3">{t('footer.marketplace')}</div>
             <ul className="space-y-2 text-xs">
               {[
-                ['Explore Marketplace', 'marketplace'],
-                ['Live Market Rates', 'market-rates'],
-                ['Buy EPR Credits', 'buy-credits'],
-                ['Sell EPR Credits', 'sell-credits'],
-                ['How ETP Works', 'how-it-works'],
+                [t('footer.linkExplore'), 'marketplace'],
+                [t('footer.linkRates'), 'market-rates'],
+                [t('footer.linkBuy'), 'buy-credits'],
+                [t('footer.linkSell'), 'sell-credits'],
+                [t('footer.linkHow'), 'how-it-works'],
               ].map(([label, pg]) => (
                 <li key={pg}>
                   <button
@@ -1830,17 +1819,17 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
           </div>
 
           <div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-white mb-3">Legal & Guidelines</div>
+            <div className="text-xs font-semibold uppercase tracking-wider text-white mb-3">{t('footer.legalGuidelines')}</div>
             <ul className="space-y-2 text-xs">
               {[
-                ['Terms and Conditions', 'terms'],
-                ['Privacy Policy', 'privacy'],
-                ['Refund & Cancellation', 'refund'],
-                ['Disclaimer', 'disclaimer'],
-                ['Buyer Guidelines', 'buyer-guidelines'],
-                ['Seller Guidelines', 'seller-guidelines'],
-                ['Grievance Redressal', 'grievance'],
-                ['FAQ', 'faq'],
+                [t('footer.linkTerms'), 'terms'],
+                [t('footer.linkPrivacy'), 'privacy'],
+                [t('footer.linkRefund'), 'refund'],
+                [t('footer.linkDisclaimer'), 'disclaimer'],
+                [t('footer.linkBuyerGuide'), 'buyer-guidelines'],
+                [t('footer.linkSellerGuide'), 'seller-guidelines'],
+                [t('footer.linkGrievance'), 'grievance'],
+                [t('footer.linkFaq'), 'faq'],
               ].map(([label, pg]) => (
                 <li key={pg}>
                   <button
@@ -1856,7 +1845,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
           </div>
 
           <div className="space-y-2 text-xs">
-            <div className="text-xs font-semibold uppercase tracking-wider text-white mb-3">Registered Office</div>
+            <div className="text-xs font-semibold uppercase tracking-wider text-white mb-3">{t('footer.registeredOffice')}</div>
             <p className="text-[#94A3B8] leading-relaxed">
               4th Floor, Saket Building, 44, Park St, Mullick Bazar, Park Street Area, Kolkata, West Bengal 700016, India.
             </p>
@@ -1915,7 +1904,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
           </div>
         </div>
         <div className="border-t border-white/10 py-4 px-4 sm:px-6 lg:px-8 max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#94A3B8]">
-          <span>© 2026 NYANVI ECOCLEAN PRIVATE LIMITED. All rights reserved.</span>
+          <span>© 2026 NYANVI ECOCLEAN PRIVATE LIMITED. {t('footer.rights')}</span>
           <div className="flex flex-wrap items-center gap-4">
             <a
               href={CHATGPT_BRAND_URL}
@@ -1933,7 +1922,7 @@ export const PublicWebsite: React.FC<{ children?: React.ReactNode }> = ({ childr
             >
               Sitemap
             </a>
-            <span>Private Managed B2B Marketplace · Not a Government Exchange</span>
+            <span>{t('footer.privateNote')}</span>
           </div>
         </div>
       </footer>

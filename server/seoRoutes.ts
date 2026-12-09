@@ -10,7 +10,6 @@ import {
   generateDeterministicSeoDraft,
   getIndexableCategoryEntries,
   getIndexableSitemapPageEntries,
-  isRestrictedPath,
   normalizeSlug,
   renderRobotsTxt,
   renderSitemapIndexXml,
